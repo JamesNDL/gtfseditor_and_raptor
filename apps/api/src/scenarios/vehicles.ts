@@ -108,6 +108,28 @@ export async function assignVehicles(
       );
     v.trips.push(t);
   }
+  // A vehicle whose every trip was split has no trip left running, so the search above misses it.
+  // It is still there to take the parts. (Until 30 Nov it was not offered them: closing a line
+  // near its end put every part on a "new" vehicle, and the edit said it added a whole fleet.)
+  const known = new Set(forceNew ? [] : (extra.alsoDays ?? []));
+  const home = new Map<number, number>();
+  if (!forceNew && extra.alsoDays?.length) {
+    const rows = await tx`
+      select n.id, o.vehicle_day_id as vd from trips n join trips o on o.id = n.cloned_from
+      where n.id = any(${tripIds}) and o.vehicle_day_id = any(${extra.alsoDays}::bigint[])`;
+    for (const r of rows) home.set(r.id as number, r.vd as number);
+    for (const t of fresh) {
+      const vd = home.get(t.id);
+      if (vd !== undefined && !vehicles.has(vd))
+        vehicles.set(vd, {
+          id: vd,
+          partition: t.partition,
+          trips: [],
+          modeId: t.modeId,
+          vt: t.vt,
+        });
+    }
+  }
   const pool = [...vehicles.values()];
   for (const v of pool) v.trips.sort((a, b) => a.s - b.s);
   const added: Vehicle[] = [];
@@ -143,9 +165,18 @@ export async function assignVehicles(
           crosses(trip.lx, trip.ly, next.fx, next.fy))
       )
         continue;
-      const wait = prev ? trip.s - prev.e : next!.s - trip.e;
-      // A vehicle idle for hours has most likely gone back to its depot.
-      if (wait > 4 * 3600) continue;
+      // A vehicle with nothing left to run is free all day. One with a trip close by is chosen
+      // first; of the free ones, the vehicle that ran the trip before it was split.
+      const wait =
+        !prev && !next
+          ? 4 * 3600 - (home.get(trip.id) === v.id ? 1 : 0)
+          : prev
+            ? trip.s - prev.e
+            : next!.s - trip.e;
+      // A vehicle idle for hours has most likely gone back to its depot. Not so for the vehicles
+      // that ran the trips before a closure: they are known to work the line, and one parked after
+      // the morning peak is there for the afternoon's.
+      if (wait > 4 * 3600 && !(v.id !== null && known.has(v.id))) continue;
       if (!best || wait < best.wait) best = { v, wait };
     }
     let v: Vehicle;
