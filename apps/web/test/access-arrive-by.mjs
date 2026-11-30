@@ -18,6 +18,15 @@ async function setUp(b, { plan, extraShot, time }) {
   await b.click('.analysis-head button', 'Back to the list');
   await b.click('.analysis-head button', 'New analysis');
   await b.click('section[aria-label="Zone"] .analysis-place-name', plan.zone.name);
+  // The list shows only the points of interest near the map's view (D41), and the map is now on
+  // the zone: one outside it is behind "Show all".
+  const pois = 'section[aria-label="Points of interest"]';
+  await b.waitFor(
+    `!!document.querySelector('${pois} .analysis-places, ${pois} button.link')`,
+    'the points of interest to load',
+  );
+  const showAll = `[...document.querySelectorAll('${pois} button.link')].some((e) => e.textContent === 'Show all')`;
+  if (await b.js(showAll)) await b.click(`${pois} button.link`, 'Show all');
   for (const poi of plan.pois) {
     await b.click('section[aria-label="Points of interest"] .analysis-place-name', poi.name);
   }
