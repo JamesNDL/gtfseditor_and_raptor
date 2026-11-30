@@ -12,6 +12,7 @@ import {
   bandText,
   clockSecs,
   clockText,
+  bigRunQuestion,
   countLine,
   createBody,
   setupCount,
@@ -130,6 +131,26 @@ describe('countLine (AC-FR-6.1, NFR-6)', () => {
 
   it('has no line without a count', () => {
     expect(countLine({ samplePoints: null, approximate: false }, 2)).toBeNull();
+  });
+});
+
+describe('bigRunQuestion (asked before a big analysis runs)', () => {
+  it('asks nothing up to 10,000 sample points, or with no count', () => {
+    expect(bigRunQuestion({ samplePoints: 312, approximate: false }, 2)).toBeNull();
+    expect(bigRunQuestion({ samplePoints: 10_000, approximate: false }, 10)).toBeNull();
+    expect(bigRunQuestion({ samplePoints: null, approximate: false }, 2)).toBeNull();
+  });
+
+  it('asks above 10,000, with the journeys and drives to work out', () => {
+    expect(bigRunQuestion({ samplePoints: 10_001, approximate: false }, 2)).toBe(
+      '10,001 sample points is a big analysis: 20,002 public transport journeys and 20,002 drives to work out. It may take a long time. Run it anyway?',
+    );
+  });
+
+  it('says "About" for a count worked out from the area', () => {
+    expect(bigRunQuestion({ samplePoints: 920_000, approximate: true }, 1)).toBe(
+      'About 920,000 sample points is a big analysis: 920,000 public transport journeys and 920,000 drives to work out. It may take a long time. Run it anyway?',
+    );
   });
 });
 
