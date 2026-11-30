@@ -5,6 +5,7 @@ import { ANALYSIS_LIMITS, analysisProblem } from './limits.ts';
 describe('ANALYSIS_LIMITS', () => {
   it('holds the agreed limits', () => {
     expect(ANALYSIS_LIMITS).toEqual({
+      askAboveSamplePoints: 10_000,
       maxPois: 10,
       minSpacingM: 50,
       maxSpacingM: 2_000,

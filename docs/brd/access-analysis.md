@@ -116,7 +116,7 @@ The project owner, for their own planning and for maps and figures that go into 
 
 - **NFR-1 Speed.** An analysis of 5,000 sample points and 3 points of interest finishes within 5 minutes on the development machine, with the progress shown at least every few seconds.
 - **NFR-2 Memory.** The road router fits on the development machine (16 GB, shared with Postgres, the API and the web app). If it cannot share the journey router's process, it runs as its own process (A5).
-- **NFR-3 Limits.** An analysis is refused before it starts if it would have more than 10 points of interest, with a message saying why. There is no limit on sample points (the limit of 10,000 was taken out on 30 Nov 2026, at the owner's request); the setup screen shows the count before Run.
+- **NFR-3 Limits.** An analysis is refused before it starts if it would have more than 10 points of interest, with a message saying why. There is no limit on sample points (the limit of 10,000 was taken out on 30 Nov 2026, at the owner's request); the setup screen shows the count before Run, and above 10,000 sample points it asks before it runs.
 - **NFR-4 Sameness.** Running the same analysis twice on the same timetable gives the same results.
 - **NFR-5 Privacy.** No coordinates are sent outside the machine once FR-13 is built.
 - **NFR-6 Plain English.** All UI text follows the project's writing style (British spelling, no jargon).

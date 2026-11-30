@@ -3,6 +3,8 @@
 
 /** The most and least an analysis may ask for. Corners are those of a zone's outline. */
 export const ANALYSIS_LIMITS = {
+  /** More sample points than this and the setup screen asks before it runs. Not a limit. */
+  askAboveSamplePoints: 10_000,
   maxPois: 10,
   minSpacingM: 50,
   maxSpacingM: 2_000,

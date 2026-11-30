@@ -1,6 +1,7 @@
 // The setup screen (FR-6): the zone and points of interest, the timetable, the settings, the live
 // count line and Run. A choice over the limits (NFR-3) shows why and disables Run. Run posts the
-// analysis and goes back to the list, where its progress shows (FR-10).
+// analysis and goes back to the list, where its progress shows (FR-10). A big analysis is asked
+// about first ("Run it anyway?"), as there is no limit on sample points.
 // See docs/architecture/access-analysis.md §5.2.
 import { useMemo, useState } from 'react';
 import { useStore } from '../../app/store.ts';
@@ -10,7 +11,7 @@ import { isMapBusy } from '../map-work.ts';
 import { AnalysisSettingsForm } from './AnalysisSettingsForm.tsx';
 import { PoiPicker } from './PoiPicker.tsx';
 import { nameSetup, pickTimetable } from './setup-choices.ts';
-import { countLine, createBody, setupCount, setupProblem } from './setup-form.ts';
+import { bigRunQuestion, countLine, createBody, setupCount, setupProblem } from './setup-form.ts';
 import { ZonePicker } from './ZonePicker.tsx';
 
 /** The timetable to run on: the published day, or one of the day's scenarios. */
@@ -52,6 +53,9 @@ export function AnalysisSetup() {
   const zones = usePlaces((s) => s.zones);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The question Run asked and is waiting on. A change to the count or the points of interest
+  // makes a new question, so the old answer is not taken for it.
+  const [asked, setAsked] = useState<string | null>(null);
 
   const ring = zones?.find((z) => z.id === setup.zoneId)?.ring ?? null;
   const spacingM = setup.settings.spacingM;
@@ -59,9 +63,13 @@ export function AnalysisSetup() {
   const line = countLine(count, setup.poiIds.length);
   const problem = setupProblem(setup, count);
   const body = baselineId === null ? null : createBody(setup, baselineId);
+  const question = problem === null ? bigRunQuestion(count, setup.poiIds.length) : null;
+  const asking = question !== null && asked === question;
 
   const run = () => {
     if (body === null) return;
+    if (question !== null && !asking) return setAsked(question);
+    setAsked(null);
     setStarting(true);
     setError(null);
     startAnalysis(body).then(
@@ -101,14 +109,20 @@ export function AnalysisSetup() {
         {line && <p className="small">{line}</p>}
         {problem && <p className="warn-text small">{problem}</p>}
         {error && <p className="error-text small">{error}</p>}
+        {asking && <p className="warn-text small">{question}</p>}
         <button
           className="button on analysis-add"
           disabled={problem !== null || body === null || starting || busy}
           title="Work out every journey and drive in the background; the editor stays usable"
           onClick={run}
         >
-          {starting ? 'Starting…' : 'Run'}
+          {starting ? 'Starting…' : asking ? 'Run anyway' : 'Run'}
         </button>
+        {asking && !starting && (
+          <button className="button analysis-add" onClick={() => setAsked(null)}>
+            Cancel
+          </button>
+        )}
       </section>
     </>
   );

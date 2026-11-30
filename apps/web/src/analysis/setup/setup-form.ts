@@ -149,6 +149,21 @@ export function setupProblem(setup: AnalysisSetupChoices, count: SetupCount): st
   return setup.settings.modes.length === 0 ? 'Allow at least one mode.' : null;
 }
 
+/**
+ * What to ask before a big analysis runs, or null when it is small enough to run straight away.
+ * It is a question, not a limit: any number of sample points may be run.
+ */
+export function bigRunQuestion(count: SetupCount, pois: number): string | null {
+  const points = count.samplePoints;
+  if (points === null || points <= ANALYSIS_LIMITS.askAboveSamplePoints) return null;
+  const pairs = points * pois;
+  return (
+    `${count.approximate ? 'About ' : ''}${n(points)} sample points is a big analysis: ` +
+    `${counted(pairs, 'public transport journey', 'public transport journeys')} and ` +
+    `${counted(pairs, 'drive', 'drives')} to work out. It may take a long time. Run it anyway?`
+  );
+}
+
 /** The body Run posts, or null with no zone. A blank name is left out, so the API makes one. */
 export function createBody(
   setup: AnalysisSetupChoices,
