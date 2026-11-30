@@ -66,7 +66,7 @@ export interface SetupCount {
   approximate: boolean;
 }
 
-/** Above this many grid cells over the zone's box, the count is first worked out from the area. */
+/** Above this many grid cells over the zone's box, the count is worked out from the area. */
 const MAX_CELLS_COUNTED = 250_000;
 
 /** The grid cells over the zone's box and the zone's area in square metres, in local metres. */
@@ -95,19 +95,17 @@ function boxCellsAndArea(ring: Ring, spacingM: number): { cells: number; areaM2:
 
 /**
  * How many sample points the zone gives at this spacing, as the API lays them (`gridCount`). A
- * zone whose box holds a great many cells is counted from its area instead when that is plainly
- * over the limit, so that typing a close spacing over a big zone never holds up the screen.
+ * zone whose box holds a great many cells is counted from its area instead, so that typing a close
+ * spacing over a big zone never holds up the screen.
  */
 export function setupCount(ring: Ring | null, spacingM: number): SetupCount {
-  const { minSpacingM, maxSpacingM, maxSamplePoints } = ANALYSIS_LIMITS;
+  const { minSpacingM, maxSpacingM } = ANALYSIS_LIMITS;
   const inRange = Number.isFinite(spacingM) && spacingM >= minSpacingM && spacingM <= maxSpacingM;
   if (ring === null || ring.length < 3 || !inRange)
     return { samplePoints: null, approximate: false };
   const { cells, areaM2 } = boxCellsAndArea(ring, spacingM);
-  const estimate = Math.round(areaM2 / (spacingM * spacingM));
-  if (cells > MAX_CELLS_COUNTED && estimate > 1.2 * maxSamplePoints) {
-    return { samplePoints: estimate, approximate: true };
-  }
+  if (cells > MAX_CELLS_COUNTED)
+    return { samplePoints: Math.round(areaM2 / (spacingM * spacingM)), approximate: true };
   return { samplePoints: gridCount(ring, spacingM), approximate: false };
 }
 

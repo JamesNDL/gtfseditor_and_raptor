@@ -116,7 +116,7 @@ The project owner, for their own planning and for maps and figures that go into 
 
 - **NFR-1 Speed.** An analysis of 5,000 sample points and 3 points of interest finishes within 5 minutes on the development machine, with the progress shown at least every few seconds.
 - **NFR-2 Memory.** The road router fits on the development machine (16 GB, shared with Postgres, the API and the web app). If it cannot share the journey router's process, it runs as its own process (A5).
-- **NFR-3 Limits.** An analysis is refused before it starts if it would have more than 10,000 sample points or more than 10 points of interest, with a message saying why.
+- **NFR-3 Limits.** An analysis is refused before it starts if it would have more than 10 points of interest, with a message saying why. There is no limit on sample points (the limit of 10,000 was taken out on 30 Nov 2026, at the owner's request); the setup screen shows the count before Run.
 - **NFR-4 Sameness.** Running the same analysis twice on the same timetable gives the same results.
 - **NFR-5 Privacy.** No coordinates are sent outside the machine once FR-13 is built.
 - **NFR-6 Plain English.** All UI text follows the project's writing style (British spelling, no jargon).
@@ -156,7 +156,7 @@ Success:
 ### Edge cases and errors
 
 - A zone that crosses itself is refused when drawn.
-- A spacing that gives no sample points inside the zone, or more than NFR-3 allows, is refused with the count shown.
+- A spacing that gives no sample points inside the zone is refused with the count shown.
 - A sample point that is in water or has no road nearby: if the road router cannot find a road within a set distance, the car time is missing and the pair is shown as "no road" (kept out of the lines, like no service).
 - The journey router or the road router is not running: the analysis does not start, and the message says which one.
 - A scenario whose timetable cannot be loaded: the analysis fails with the router's message.
@@ -191,7 +191,7 @@ Success:
 - **AC-FR-4.4** Given saved zones and points of interest around Newcastle and the map looking at Dee Why, when a new analysis is set up, then the lists show only those around Dee Why with a count of the others, and Show all lists every one.
 - **AC-FR-4.3** Given a saved zone, when a corner is dragged, then the zone's outline is saved with the new corner, and analyses already run keep their old outline.
 - **AC-NFR-1.1** Given 5,000 sample points and 3 points of interest on the development machine, then the analysis finishes within 5 minutes.
-- **AC-NFR-3.1** Given settings that would make 10,001 sample points, then Run is refused with the reason.
+- **AC-NFR-3.1** Given 11 points of interest, then Run is refused with the reason. Settings that would make 10,001 sample points are not refused.
 - **AC-NFR-4.1** Given the same analysis run twice, then the results are identical.
 - **AC-NFR-5.1** Given `ROUTER_URL` pointing at the journey router, then no request leaves the machine while drawing lines or running analyses.
 

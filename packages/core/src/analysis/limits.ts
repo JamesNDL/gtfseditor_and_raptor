@@ -1,8 +1,8 @@
 // The limits on an access analysis (NFR-3) and the plain-English reason an analysis is refused.
+// There is no limit on sample points: the owner had the limit of 10,000 taken out on 30 Nov 2026.
 
 /** The most and least an analysis may ask for. Corners are those of a zone's outline. */
 export const ANALYSIS_LIMITS = {
-  maxSamplePoints: 10_000,
   maxPois: 10,
   minSpacingM: 50,
   maxSpacingM: 2_000,
@@ -40,13 +40,10 @@ function spacingProblem(spacingM: number): string | null {
  */
 export function analysisProblem(counts: AnalysisCounts): string | null {
   const { samplePoints, pois, spacingM } = counts;
-  const { maxSamplePoints, maxPois } = ANALYSIS_LIMITS;
+  const { maxPois } = ANALYSIS_LIMITS;
   if (spacingM !== undefined) {
     const problem = spacingProblem(spacingM);
     if (problem) return problem;
-  }
-  if (samplePoints > maxSamplePoints) {
-    return `This makes ${n(samplePoints)} sample points; the most is ${n(maxSamplePoints)}. Use a wider spacing or a smaller zone.`;
   }
   // BRD edge cases: a spacing that gives no sample points inside the zone is refused with the count.
   if (samplePoints < 1) {

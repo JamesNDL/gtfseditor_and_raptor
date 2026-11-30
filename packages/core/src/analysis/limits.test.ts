@@ -5,7 +5,6 @@ import { ANALYSIS_LIMITS, analysisProblem } from './limits.ts';
 describe('ANALYSIS_LIMITS', () => {
   it('holds the agreed limits', () => {
     expect(ANALYSIS_LIMITS).toEqual({
-      maxSamplePoints: 10_000,
       maxPois: 10,
       minSpacingM: 50,
       maxSpacingM: 2_000,
@@ -16,13 +15,12 @@ describe('ANALYSIS_LIMITS', () => {
 });
 
 describe('analysisProblem', () => {
-  it('AC-NFR-3.1: refuses 10,001 sample points with the reason', () => {
-    expect(analysisProblem({ samplePoints: 10_001, pois: 1 })).toBe(
-      'This makes 10,001 sample points; the most is 10,000. Use a wider spacing or a smaller zone.',
-    );
+  it('has no limit on sample points', () => {
+    expect(analysisProblem({ samplePoints: 10_001, pois: 1 })).toBeNull();
+    expect(analysisProblem({ samplePoints: 5_000_000, pois: 10, spacingM: 50 })).toBeNull();
   });
 
-  it('passes exactly 10,000 sample points and 10 points of interest', () => {
+  it('passes 10 points of interest', () => {
     expect(analysisProblem({ samplePoints: 10_000, pois: 10, spacingM: 250 })).toBeNull();
   });
 

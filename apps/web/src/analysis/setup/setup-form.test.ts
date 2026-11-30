@@ -26,7 +26,7 @@ const SQUARE: GeoJsonPosition[] = [
   [151.77, -32.92],
 ];
 
-/** A box two degrees a side: far too many sample points at any close spacing. */
+/** A box two degrees a side: millions of sample points at a close spacing. */
 const HUGE: GeoJsonPosition[] = [
   [150, -34],
   [152, -34],
@@ -149,14 +149,9 @@ describe('setupProblem (why Run is disabled; AC-NFR-3.1)', () => {
     );
   });
 
-  it('gives the limits message for 10,001 sample points', () => {
-    expect(setupProblem(setup(), { samplePoints: 10_001, approximate: false })).toBe(
-      'This makes 10,001 sample points; the most is 10,000. Use a wider spacing or a smaller zone.',
-    );
-  });
-
-  it('allows exactly 10,000 sample points', () => {
-    expect(setupProblem(setup(), { samplePoints: 10_000, approximate: false })).toBeNull();
+  it('allows any number of sample points', () => {
+    expect(setupProblem(setup(), { samplePoints: 10_001, approximate: false })).toBeNull();
+    expect(setupProblem(setup(), { samplePoints: 16_500_000, approximate: true })).toBeNull();
   });
 
   it('gives the spacing message for a spacing out of range', () => {

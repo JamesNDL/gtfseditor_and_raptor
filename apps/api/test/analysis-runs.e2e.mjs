@@ -61,15 +61,6 @@ const square = [
 ];
 const zone = (await send('POST', '/api/analysis/zones', { name: 'e2e run zone', ring: square }))
   .body;
-// 73 columns by 137 rows at 50 m: 10,001 sample points (AC-NFR-3.1).
-const big = [
-  [151.2, lat0],
-  [151.2 + 3.64 * kmLon, lat0],
-  [151.2 + 3.64 * kmLon, lat0 + 6.84 * kmLat],
-  [151.2, lat0 + 6.84 * kmLat],
-];
-const bigZone = (await send('POST', '/api/analysis/zones', { name: 'e2e big zone', ring: big }))
-  .body;
 const pois = [];
 for (let k = 0; k < 11; k++) {
   const placed = { name: `e2e run poi ${k}`, lon: 151.21 + k * 0.001, lat: -33.88 };
@@ -105,13 +96,6 @@ try {
     assert.equal(answer.status, status, `${what}: ${JSON.stringify(answer.body)}`);
     assert.ok(answer.body.message.includes(words), `${what}: ${answer.body.message}`);
   };
-  assert.equal(gridCount(big, 50), 10_001, 'the big zone makes 10,001 points at 50 m');
-  await refused(
-    { zoneId: bigZone.id, settings: { spacingM: 50 } },
-    400,
-    'This makes 10,001 sample points; the most is 10,000.',
-    '10,001 points',
-  );
   await refused(
     { poiIds: pois.map((p) => p.id) },
     400,
@@ -119,7 +103,7 @@ try {
     '11 points of interest',
   );
   assert.deepEqual(await stored(), before, 'a refused analysis stores nothing');
-  step('AC-NFR-3.1 10,001 sample points or 11 points of interest are a 400 with the reason');
+  step('AC-NFR-3.1 11 points of interest are a 400 with the reason');
 
   await refused({ poiIds: [] }, 400, 'point of interest', 'no points of interest');
   await refused({ settings: { maxWalkM: 50 } }, 400, 'The longest walk', 'walk out of range');
@@ -289,7 +273,6 @@ try {
   await send('DELETE', `/api/scenarios/${scenario.id}`);
   for (const p of pois) await send('DELETE', `/api/analysis/pois/${p.id}`);
   await send('DELETE', `/api/analysis/zones/${zone.id}`);
-  await send('DELETE', `/api/analysis/zones/${bigZone.id}`);
   await db.end();
 }
 console.log('all analysis run checks passed');
