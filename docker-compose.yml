@@ -7,6 +7,10 @@ services:
       POSTGRES_DB: gtfs_editor
     ports:
       - '5433:5432'
+    # Docker gives a container 64 MB of shared memory, and the database joins big tables in it:
+    # comparing two simulator runs of 500,000 journeys failed with "could not resize shared
+    # memory segment".
+    shm_size: 512mb
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
