@@ -55,6 +55,8 @@ const capacityOf = (run: RunRow) =>
 const rootOf = (run: RunRow) => run.bau_run_id ?? run.plans_run_id ?? run.id;
 
 type Band = [number, number];
+/** A piece of a query. */
+type Fragment = ReturnType<Sql>;
 
 /**
  * Works out a run's passengers on each stretch between two consecutive calls, by half hour, and
@@ -94,6 +96,20 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
     if (!Number.isInteger(n) || n < 0) throw fail(400, `${label} must be a whole number`);
     return n;
   };
+
+  /**
+   * Whether any journey of a run was split into several rows, which only a run with capacity on
+   * can have. Looked up once for each making of a run; perJourney reads it.
+   */
+  const splitRuns = new Map<number, { made: number | undefined; split: boolean }>();
+  async function noteSplit(run: RunRow) {
+    const made = run.finished_at?.getTime();
+    const known = splitRuns.get(run.id);
+    if (known && known.made === made) return;
+    const [{ split }] =
+      await sql`select exists (select 1 from sim_journeys where run_id = ${run.id} and part > 0) as split`;
+    splitRuns.set(run.id, { made, split: split as boolean });
+  }
 
   /**
    * The run asked for and the run it is set against: ?vs=, or else the run whose plans a capacity
@@ -142,6 +158,8 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
     const to = query.to ? whole(query.to, 'to') : 400_000;
     const band: Band = [from, to];
     const key = `${req.url}|${run.finished_at?.getTime()}|${vs?.id}|${vs?.finished_at?.getTime()}`;
+    await noteSplit(run);
+    if (vs) await noteSplit(vs);
     return { run, vs, a: run.id, b: vs?.id ?? -1, band, key, query };
   }
 
@@ -152,29 +170,59 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
   /**
    * One row per journey of a run. A journey is usually one row already; with capacity on, a row
    * that a full vehicle split has several, and they are put back together here.
+   *
+   * A run with no split journey is read as it is, each figure worked out as the grouping would
+   * for a single row. Grouping every journey of a big run took most of the time of every question
+   * asked about its people (30 Nov: 3 s of 5 for two runs of 500,000 journeys). So each figure is
+   * written twice below, and the two must say the same thing.
+   *
+   * `only` is a condition on the rows of sim_journeys (alias s), for when the people wanted are
+   * known beforehand, so that only theirs are read.
    */
-  const perJourney = (run: number, band: Band) => {
-    const ok = sql`filter (where status = 'ok')`;
+  const perJourney = (run: number, band: Band, only: Fragment | null) => {
+    const mine = sql`
+      s.run_id = ${run} and s.start_secs >= ${band[0]} and s.start_secs < ${band[1]} ${only ? sql`and ${only}` : sql``}`;
+    // Not known (a run pair() has not seen) is taken as split, which is right for any run.
+    if (!(splitRuns.get(run)?.split ?? true)) {
+      const whenOk = (column: string): Fragment =>
+        sql`case when s.status = 'ok' and s.people > 0 then s.${sql(column)} end`;
+      return sql`
+        select s.journey_id, s.start_secs, s.user_id, s.people as people_all,
+               case when s.people > 0 and s.status in ('ok', 'gaveUp', 'stranded') then s.status else 'noJourney' end as status,
+               case when s.status = 'ok' then s.people else 0 end as ok,
+               case when s.status = 'gaveUp' then s.people else 0 end as gave_up,
+               case when s.status = 'stranded' then s.people else 0 end as stranded,
+               ${whenOk('arrive')} as arrive, ${whenOk('journey_secs')} as journey_secs, ${whenOk('wait_secs')} as wait_secs,
+               ${whenOk('walk_secs')} as walk_secs,
+               case when s.status = 'ok' and s.people > 0 then s.boardings::float8 end as vehicles,
+               case when s.status = 'ok' then s.origin_stop_id end as origin,
+               case when s.status = 'ok' then s.destination_stop_id end as destination,
+               (s.status = 'ok' and coalesce(s.stops = 'near', false)) as near, s.margin_secs as margin,
+               case when s.status = 'gaveUp' then s.later_secs end as gave_up_later
+        from sim_journeys s
+        where ${mine}`;
+    }
+    const ok = sql`filter (where s.status = 'ok')`;
     const mean = (column: string) =>
-      sql`(sum(${sql(column)}::bigint * people) ${ok} / nullif(sum(people) ${ok}, 0))::int`;
+      sql`(sum(s.${sql(column)}::bigint * s.people) ${ok} / nullif(sum(s.people) ${ok}, 0))::int`;
     return sql`
-      select journey_id, min(start_secs) as start_secs, min(user_id) as user_id, sum(people)::int as people_all,
-             case when coalesce(sum(people) ${ok}, 0) > 0 then 'ok'
-                  when coalesce(sum(people) filter (where status = 'gaveUp'), 0) > 0 then 'gaveUp'
-                  when coalesce(sum(people) filter (where status = 'stranded'), 0) > 0 then 'stranded'
+      select s.journey_id, min(s.start_secs) as start_secs, min(s.user_id) as user_id, sum(s.people)::int as people_all,
+             case when coalesce(sum(s.people) ${ok}, 0) > 0 then 'ok'
+                  when coalesce(sum(s.people) filter (where s.status = 'gaveUp'), 0) > 0 then 'gaveUp'
+                  when coalesce(sum(s.people) filter (where s.status = 'stranded'), 0) > 0 then 'stranded'
                   else 'noJourney' end as status,
-             coalesce(sum(people) ${ok}, 0)::int as ok,
-             coalesce(sum(people) filter (where status = 'gaveUp'), 0)::int as gave_up,
-             coalesce(sum(people) filter (where status = 'stranded'), 0)::int as stranded,
+             coalesce(sum(s.people) ${ok}, 0)::int as ok,
+             coalesce(sum(s.people) filter (where s.status = 'gaveUp'), 0)::int as gave_up,
+             coalesce(sum(s.people) filter (where s.status = 'stranded'), 0)::int as stranded,
              ${mean('arrive')} as arrive, ${mean('journey_secs')} as journey_secs, ${mean('wait_secs')} as wait_secs,
              ${mean('walk_secs')} as walk_secs,
-             (sum(boardings * people) ${ok})::float8 / nullif(sum(people) ${ok}, 0) as vehicles,
-             min(origin_stop_id) ${ok} as origin, min(destination_stop_id) ${ok} as destination,
-             coalesce(bool_or(stops = 'near') ${ok}, false) as near, max(margin_secs) as margin,
-             min(later_secs) filter (where status = 'gaveUp') as gave_up_later
-      from sim_journeys
-      where run_id = ${run} and start_secs >= ${band[0]} and start_secs < ${band[1]}
-      group by journey_id`;
+             (sum(s.boardings * s.people) ${ok})::float8 / nullif(sum(s.people) ${ok}, 0) as vehicles,
+             min(s.origin_stop_id) ${ok} as origin, min(s.destination_stop_id) ${ok} as destination,
+             coalesce(bool_or(s.stops = 'near') ${ok}, false) as near, max(s.margin_secs) as margin,
+             min(s.later_secs) filter (where s.status = 'gaveUp') as gave_up_later
+      from sim_journeys s
+      where ${mine}
+      group by s.journey_id`;
   };
 
   /**
@@ -190,7 +238,7 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
    * `gave_up_later` is how much later than on the published timetable the journey would have been
    * that someone gave up rather than make; null for a run made before that was recorded.
    */
-  const sideBySide = (a: number, b: number, band: Band) => sql`
+  const sideBySide = (a: number, b: number, band: Band, only: Fragment | null = null) => sql`
     select journey_id, coalesce(a.user_id, b.user_id) as user_id, coalesce(a.people_all, b.people_all) as people,
            coalesce(a.start_secs, b.start_secs) as start_secs,
            a.status as a_status, b.status as b_status, a.arrive as a_arrive, b.arrive as b_arrive,
@@ -207,7 +255,7 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
            a.journey_secs as a_journey, a.wait_secs as a_wait, a.walk_secs as a_walk, a.vehicles as a_vehicles,
            b.journey_secs as b_journey, b.wait_secs as b_wait, b.walk_secs as b_walk, b.vehicles as b_vehicles,
            coalesce(b.origin, a.origin) as origin, coalesce(b.destination, a.destination) as destination
-    from (${perJourney(a, band)}) a full join (${perJourney(b, band)}) b using (journey_id)`;
+    from (${perJourney(a, band, only)}) a full join (${perJourney(b, band, only)}) b using (journey_id)`;
 
   const changeGroup = sql`case when both_ok > 0 then width_bucket(later, ${EDGES}::int[]) end`;
 
@@ -700,17 +748,29 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
    *   group:<0 to 8>, user:<user_id>,
    *   line:<id>:<a|b>, stop:<id>:<a|b>, link:<from>-<to>:<a|b>.
    * The last three are the people who use something, in this run (a) or the one compared with (b).
+   *
+   * `only` is the same people as a condition on the rows of sim_journeys (alias s), where they can be told
+   * without setting the runs side by side (a user, or the people who use something). With it only
+   * their journeys are read; without it, every journey of both runs is.
    */
   async function whoCondition(p: Pair, text: string | undefined) {
     // Wrapped, because a query fragment handed back from an async function would be run as a query.
     const made = await whoFragment(p, text);
-    return { condition: made[0] };
+    return { condition: made[0], only: made[1] };
   }
-  async function whoFragment(p: Pair, text: string | undefined): Promise<[ReturnType<typeof sql>]> {
+  type Chosen = [condition: Fragment, only: Fragment | null];
+  async function whoFragment(p: Pair, text: string | undefined): Promise<Chosen> {
     const sqlOne = (strings: TemplateStringsArray, ...values: QueryValue[]) =>
-      [sql(strings, ...values)] as [ReturnType<typeof sql>];
+      [sql(strings, ...values), null] as Chosen;
+    // The people whose journeys these are, named outright so that they are looked up only once.
+    // As a list to join with, not "= any": the database can go through a long list given that way
+    // once for every journey of the run (30 Nov: 78 s for the 86,000 riders of a line).
+    const these = (journeys: string[]): Chosen => [
+      sql`true`,
+      sql`s.journey_id in (select unnest(${journeys}::text[]))`,
+    ];
     const who = text ?? (p.vs ? 'changed' : 'all');
-    if (who.startsWith('user:')) return sqlOne`j.user_id = ${who.slice(5)}`;
+    if (who.startsWith('user:')) return [sql`true`, sql`s.user_id = ${who.slice(5)}`];
     const [kind, value = '', side] = who.split(':');
     const run = side === 'b' && p.vs ? p.b : p.a;
     const needsOther = () => {
@@ -753,16 +813,19 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
         if (group >= CHANGE_GROUPS) throw fail(400, `group is 0 to ${CHANGE_GROUPS - 1}`);
         return sqlOne`(j.both_ok > 0 and width_bucket(j.later, ${EDGES}::int[]) = ${group})`;
       }
-      case 'line':
-        return sqlOne`j.journey_id in (
-          select l.journey_id from sim_legs l join routes r on r.id = l.route_id
-          where l.run_id = ${run} and l.kind = 'ride' and ${lineOf('r')} = ${whole(value, 'line')})`;
+      case 'line': {
+        const riders = await sql`
+          select distinct l.journey_id from sim_legs l join routes r on r.id = l.route_id
+          where l.run_id = ${run} and l.kind = 'ride' and ${lineOf('r')} = ${whole(value, 'line')}`;
+        return these(riders.map((r) => r.journey_id as string));
+      }
       case 'stop': {
         const stop = whole(value, 'stop');
-        return sqlOne`j.journey_id in (
-          select l.journey_id from sim_legs l
+        const users = await sql`
+          select distinct l.journey_id from sim_legs l
           where l.run_id = ${run} and l.kind = 'ride'
-            and (l.from_stop_id in (${members(stop)}) or l.to_stop_id in (${members(stop)})))`;
+            and (l.from_stop_id in (${members(stop)}) or l.to_stop_id in (${members(stop)}))`;
+        return these(users.map((r) => r.journey_id as string));
       }
       case 'link': {
         const [from, to] = value.split('-').map((id) => whole(id, 'link'));
@@ -810,7 +873,7 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
           if (stretchAt.get(String(ride.trip_id))!.some((i) => i >= boards && i < alights))
             through.add(ride.journey_id);
         }
-        return sqlOne`j.journey_id = any(${[...through]})`;
+        return these([...through]);
       }
       default:
         throw fail(400, `Unknown ?who=${who}`);
@@ -825,23 +888,30 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
     const p = await pair(req, true);
     const limit = Math.min(500, p.query.limit ? whole(p.query.limit, 'limit') : 100);
     const offset = p.query.offset ? whole(p.query.offset, 'offset') : 0;
-    const { condition } = await whoCondition(p, p.query.who);
     return cached(p.key, async () => {
-      const chosen = sql`select j.* from (${sideBySide(p.a, p.b, p.band)}) j where ${condition}`;
-      const [{ journeys, people }] =
-        await sql`select count(*)::int as journeys, coalesce(sum(people), 0)::int as people from (${chosen}) c`;
+      const { condition, only } = await whoCondition(p, p.query.who);
+      const chosen = sql`select j.* from (${sideBySide(p.a, p.b, p.band, only)}) j where ${condition}`;
       const later = sql`case when both_ok > 0 then later end`;
       const order = !p.vs
         ? sql`a_journey desc nulls last`
         : p.query.order === 'best'
           ? sql`${later} asc nulls last, (gained > 0) desc`
           : sql`(lost > 0) desc, ${later} desc nulls last`;
-      const rows = await sql`
+      // How many there are in all is counted in the same pass as the page asked for.
+      const page = await sql`
         select journey_id as "journeyId", user_id as "user", people, start_secs as "start",
                a_status as "aStatus", b_status as "bStatus", a_arrive as "aArrive", b_arrive as "bArrive",
                a_journey as "aJourney", b_journey as "bJourney", ${later} as later,
-               a_vehicles as "aVehicles", b_vehicles as "bVehicles"
+               a_vehicles as "aVehicles", b_vehicles as "bVehicles",
+               (count(*) over ())::int as journeys_in_all, (sum(people) over ())::int as people_in_all
         from (${chosen}) c order by ${order}, start_secs, journey_id limit ${limit} offset ${offset}`;
+      // A page past the end has no row to carry the count.
+      const [{ journeys, people }] = page.length
+        ? [{ journeys: page[0].journeys_in_all as number, people: page[0].people_in_all as number }]
+        : offset === 0
+          ? [{ journeys: 0, people: 0 }]
+          : await sql`select count(*)::int as journeys, coalesce(sum(people), 0)::int as people from (${chosen}) c`;
+      const rows = page.map(({ journeys_in_all: _j, people_in_all: _p, ...row }) => row);
       return { run: p.run.id, vs: p.vs?.id ?? null, journeys, people, rows };
     });
   });
@@ -884,13 +954,13 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
    */
   app.get('/api/sim-runs/:id/results/trace', async (req) => {
     const p = await pair(req, true);
-    const { condition } = await whoCondition(p, p.query.who);
     return cached(p.key, async () => {
+      const { condition, only } = await whoCondition(p, p.query.who);
       // The people are fetched first and named outright in what follows: asked for as a subquery,
       // the planner reads every ride of the run to find theirs.
       const chosen = await sql`
         select j.journey_id, j.people, coalesce(j.b_origin, j.a_origin) as origin, coalesce(j.b_destination, j.a_destination) as destination
-        from (${sideBySide(p.a, p.b, p.band)}) j where ${condition} limit ${TRACE_LIMIT + 1}`;
+        from (${sideBySide(p.a, p.b, p.band, only)}) j where ${condition} limit ${TRACE_LIMIT + 1}`;
       if (chosen.length > TRACE_LIMIT) {
         throw fail(
           400,
