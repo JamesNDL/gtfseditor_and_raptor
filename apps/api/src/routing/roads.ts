@@ -93,8 +93,8 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
 }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** One question to the routing server. Null without a server, or when it cannot be reached. */
-async function ask(question: string): Promise<RouterAnswer | null> {
+/** One question to the road router. Null without one, or when it cannot be reached. */
+export async function ask(question: string): Promise<RouterAnswer | null> {
   const base = process.env.ROUTER_URL;
   if (!base) return null;
   const url = `${base.replace(/\/$/, '')}/${question}`;
