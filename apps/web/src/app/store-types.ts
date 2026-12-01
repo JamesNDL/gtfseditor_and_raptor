@@ -45,6 +45,8 @@ export interface Builder {
     replacing: number | null;
     /** When the first stop changes: trips keep the time they leave it, not their times at the unchanged stops. */
     keepStart: boolean;
+    /** Work out the line's vehicles again with the change, so that none leaves before it arrives. */
+    replan: boolean;
   };
 }
 

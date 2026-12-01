@@ -159,6 +159,8 @@ export async function startReshape(
         bothWays: false,
         replacing: null,
         keepStart: false,
+        // On each time: a change in trip times would otherwise leave vehicles that cannot make their next trip.
+        replan: true,
       },
     },
   });

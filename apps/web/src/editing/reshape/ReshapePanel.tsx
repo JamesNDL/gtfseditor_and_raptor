@@ -125,6 +125,17 @@ export function ReshapePanel() {
             />
             Change the other direction to match
           </label>
+          <label
+            className="timeline-check"
+            title="Longer or shorter trips can leave a vehicle's next trip starting before it arrives. With this on, the line's trips are put onto vehicles afresh as part of the change, which may take more or fewer vehicles; the timetable is not touched. Without it each trip stays on its vehicle."
+          >
+            <input
+              type="checkbox"
+              checked={reshape.replan}
+              onChange={(e) => option({ replan: e.target.checked })}
+            />
+            Work out the line's vehicles again
+          </label>
           <label className="timeline-check">
             <input
               type="checkbox"
@@ -242,6 +253,7 @@ export function ReshapePanel() {
                 kind: 'reshape',
                 ...JSON.parse(request!),
                 keepStart: reshape.keepStart && !!preview?.firstStop,
+                replan: reshape.replan,
               });
               if (result) {
                 set({ builder: null, builderPath: null });
