@@ -1,0 +1,18 @@
+# 2026-12-01T23:21:23+11:00 commit e2471aa, dev API, real feed, day 1
+# NFR-1: duplicating a line of about 1,000 trips takes no more than 10 seconds.
+# The biggest line on this day has 453 trips (T8, id 2324); none has 1,000. The three biggest are timed.
+2324 T8 453
+3265 M1 433
+3281 333 420
+T8 (453 trips) copy 1: 1.901214 s, HTTP 200
+T8 (453 trips) copy 2: 1.815688 s, HTTP 200
+M1 (433 trips) copy 1: 4.189602 s, HTTP 200
+M1 (433 trips) copy 2: 5.343691 s, HTTP 200
+333 (420 trips) copy 1: 0.752985 s, HTTP 200
+333 (420 trips) copy 2: 0.502556 s, HTTP 200
+scenario deleted 200
+# Reading: every copy finished well inside 10 seconds. The slowest was the metro line M1, at 4.2
+# and 5.3 seconds for 433 trips (platforms are settled for each copied call). If the time grows
+# in step with the trips, a metro line of 1,000 trips would take about 10 to 12 seconds, on or
+# just over the target; a bus line of 1,000 trips about 1 to 2 seconds. No line that big exists
+# in this feed, so NFR-1 is met for every line there is, and not proven for a line of 1,000.
