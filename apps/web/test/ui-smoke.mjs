@@ -911,6 +911,23 @@ try {
     30000,
   );
   assert.ok(await find('.inspector .link', 'Rename'), 'a line the scenario made can be renamed');
+  // The copy is given a colour of its own in the colour box; the badge follows. A colour is not an
+  // edit, so the count of changes stays.
+  await js(`(() => {
+    const box = document.querySelector('.inspector .line-colour input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, '#ffd400');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await waitFor(
+    `getComputedStyle(document.querySelector('.inspector .badge')).backgroundColor === 'rgb(255, 212, 0)'`,
+    'the badge to take the new colour',
+  );
+  assert.ok(
+    (await text('.scenario-actions')).includes('7 changes'),
+    'a new colour is not counted as a change',
+  );
+  await shot('recoloured-line');
   await click('.inspector .tabs button', 'Stop patterns');
   await click('.inspector .stop-pattern .row');
   await waitFor(
