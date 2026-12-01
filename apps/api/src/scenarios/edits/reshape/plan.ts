@@ -283,5 +283,6 @@ export async function planReshape(
     rerouted,
     blocked,
     tripIds,
+    keepStart: options.keepStart === true,
   };
 }

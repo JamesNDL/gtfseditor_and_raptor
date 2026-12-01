@@ -5,7 +5,10 @@ import { startReshape } from '../editing/builder.ts';
 import { applyEdit } from '../scenarios/scenario-client.ts';
 import { useStore } from '../app/store.ts';
 import { VehicleTypePicker } from '../catalogue/CataloguePanel.tsx';
+import { DuplicateLineForm } from './DuplicateLineForm.tsx';
 import { FrequencyEditor } from './FrequencyEditor.tsx';
+import { LineName } from './LineName.tsx';
+import { StopPatternList } from './StopPatternList.tsx';
 import { RoutePassengers } from '../sim/SimFigures.tsx';
 import { HourlyChart } from './HourlyChart.tsx';
 import { Badge, duration, fmt, Loading, shortStop, Tag, Tile } from '../shared/ui/parts.tsx';
@@ -65,6 +68,12 @@ export function RoutePanel({ routeId }: { routeId: number }) {
           <div className="muted">
             {r.modeName}
             {r.agency ? ` · ${r.agency}` : ''}
+            {editing && r.scenarioMade && (
+              <>
+                {' · '}
+                <LineName key={r.id} routeId={r.id} name={r.shortName ?? ''} />
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -120,6 +129,9 @@ export function RoutePanel({ routeId }: { routeId: number }) {
           >
             Change route
           </button>
+        )}
+        {editing && r.tripCount > 0 && (
+          <DuplicateLineForm key={r.id} routeId={r.id} name={r.shortName ?? r.longName ?? 'Line'} />
         )}
         {editing &&
           r.tripCount > 0 &&
@@ -360,23 +372,7 @@ export function RoutePanel({ routeId }: { routeId: number }) {
           </>
         )}
 
-        {tab === 'patterns' && (
-          <ul className="rows">
-            {r.patterns.map((p) => (
-              <li key={p.id} className="row">
-                <div className="grow">
-                  <div className="ellipsis">
-                    {shortStop(p.firstStop)} → {shortStop(p.lastStop)}
-                  </div>
-                  <div className="muted">
-                    {p.stopCount} stops{p.headsign ? ` · to ${p.headsign}` : ''}
-                  </div>
-                </div>
-                <div className="row-end">{fmt(p.tripCount)} trips</div>
-              </li>
-            ))}
-          </ul>
-        )}
+        {tab === 'patterns' && <StopPatternList route={r} editing={editing} />}
       </section>
     </>
   );

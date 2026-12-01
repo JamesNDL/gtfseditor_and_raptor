@@ -138,6 +138,10 @@ interface AppState {
       direct: boolean;
       /** Change the line's other direction to match. */
       bothWays: boolean;
+      /** The row whose stop the next stop picked takes the place of, or null. */
+      replacing: number | null;
+      /** When the first stop changes: trips keep the time they leave it, not their times at the unchanged stops. */
+      keepStart: boolean;
     };
   } | null;
   /** The path the line being drawn would take, once worked out. */

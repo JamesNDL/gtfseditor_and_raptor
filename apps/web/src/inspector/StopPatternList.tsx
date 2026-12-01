@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { useStore } from '../app/store.ts';
+import { startReshape } from '../editing/builder.ts';
+import { applyEdit } from '../scenarios/scenario-client.ts';
+import type { RouteDetail } from '../shared/api-client.ts';
+import { fmt, shortStop } from '../shared/ui/parts.tsx';
+
+/**
+ * A line's stop patterns. While editing, a row opens its stop pattern in Change route, and
+ * "Delete" takes the stop pattern's trips out of the scenario after asking.
+ */
+export function StopPatternList({ route, editing }: { route: RouteDetail; editing: boolean }) {
+  const busy = useStore((s) => s.editBusy);
+  const [deleting, setDeleting] = useState<number | null>(null);
+  const line = {
+    id: route.id,
+    name: route.shortName ?? route.longName ?? 'Line',
+    modeId: route.modeId,
+    color: route.color,
+  };
+
+  return (
+    <ul className={`rows stop-patterns${editing ? ' clickable' : ''}`}>
+      {route.patterns.map((p) => {
+        const label = `${shortStop(p.firstStop)} → ${shortStop(p.lastStop)}`;
+        const about = (
+          <>
+            <div className="grow">
+              <div className="ellipsis">{label}</div>
+              <div className="muted">
+                {p.stopCount} stops{p.headsign ? ` · to ${p.headsign}` : ''}
+              </div>
+            </div>
+            <div className="row-end">{fmt(p.tripCount)} trips</div>
+          </>
+        );
+        if (!editing) {
+          return (
+            <li key={p.id} className="row">
+              {about}
+            </li>
+          );
+        }
+        return (
+          <li key={p.id} className="stop-pattern">
+            <button
+              className="row"
+              title="Change this stop pattern's stops: add, remove, move or replace them"
+              onClick={() => void startReshape(line, p.id)}
+            >
+              {about}
+            </button>
+            {deleting === p.id ? (
+              <span className="stop-pattern-delete">
+                <button
+                  className="button small-button danger"
+                  disabled={busy}
+                  title="Takes these trips out of the scenario. Ctrl+Z brings them back."
+                  onClick={async () => {
+                    await applyEdit({ kind: 'deletePattern', patternId: p.id });
+                    setDeleting(null);
+                  }}
+                >
+                  Delete {fmt(p.tripCount)} trip{p.tripCount === 1 ? '' : 's'}
+                </button>
+                <button className="button small-button" onClick={() => setDeleting(null)}>
+                  Keep
+                </button>
+              </span>
+            ) : (
+              <button
+                className="skip-button always"
+                title="Take this stop pattern and its trips out of the scenario"
+                aria-label={`Delete the stop pattern ${label}`}
+                onClick={() => setDeleting(p.id)}
+              >
+                Delete
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

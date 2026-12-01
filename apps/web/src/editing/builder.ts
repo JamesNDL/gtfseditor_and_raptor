@@ -1,5 +1,5 @@
 // Picking stops on the map, for a new line being drawn or an existing one being reshaped.
-import { distanceM } from '@gtfs-editor/core';
+import { distanceM, replaceItem } from '@gtfs-editor/core';
 import { getJson } from '../shared/api-client.ts';
 import { applyEdit } from '../scenarios/scenario-client.ts';
 import { useStore, type BuilderStop } from '../app/store.ts';
@@ -45,6 +45,9 @@ function bestFit(stops: BuilderStop[], stop: MapStop): number {
 export function describePick(stop: MapStop): string {
   const { builder } = useStore.getState();
   if (!builder?.reshape) return 'click to add to the new line';
+  const marked =
+    builder.reshape.replacing === null ? null : builder.stops[builder.reshape.replacing];
+  if (marked) return `click to put it in place of ${marked.name.replace(/,.*$/, '')}`;
   return positionOf(builder.stops, stop) >= 0
     ? 'click to take it off the line'
     : 'click to add to the line';
@@ -66,7 +69,24 @@ export function pickStop(stop: MapStop) {
       set({ builder: { ...builder, stops: [...builder.stops, picked] } });
     return;
   }
-  // Reshaping: a stop already on the line comes off; any other stop goes on.
+  // A stop taken off earlier and picked again goes back as itself (its own platform), not as a new stop.
+  const original = builder.reshape.original.find(
+    (s) => s.id === stop.id || (stop.isStation && s.parentId === stop.id),
+  );
+  // A row is marked to be replaced: the picked stop takes its place, and the mark comes off.
+  const marked = builder.reshape.replacing;
+  if (marked !== null) {
+    const same = positionOf([builder.stops[marked]], stop) === 0;
+    set({
+      builder: {
+        ...builder,
+        stops: same ? builder.stops : replaceItem(builder.stops, marked, original ?? picked),
+        reshape: { ...builder.reshape, replacing: null },
+      },
+    });
+    return;
+  }
+  // Otherwise a stop already on the line comes off; any other stop goes on.
   const at = positionOf(builder.stops, stop);
   if (at >= 0) {
     if (builder.stops.length > 2)
@@ -79,10 +99,6 @@ export function pickStop(stop: MapStop) {
       : builder.reshape.insertAt === 'start'
         ? 0
         : bestFit(builder.stops, stop);
-  // A stop taken off earlier and clicked again goes back as itself (its own platform), not as a new stop.
-  const original = builder.reshape.original.find(
-    (s) => s.id === stop.id || (stop.isStation && s.parentId === stop.id),
-  );
   set({
     builder: {
       ...builder,
@@ -141,7 +157,10 @@ export async function startReshape(
         original: pattern.stops,
         insertAt: previous?.insertAt ?? 'best',
         direct: previous?.direct ?? false,
-        bothWays: previous?.bothWays ?? true,
+        // Each direction is changed on its own unless the owner asks otherwise, every time (D46).
+        bothWays: false,
+        replacing: null,
+        keepStart: false,
       },
     },
   });

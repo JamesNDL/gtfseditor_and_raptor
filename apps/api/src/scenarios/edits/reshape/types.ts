@@ -42,6 +42,11 @@ export interface ReshapeOptions {
    * came back, and now turns round before it.
    */
   joinAcross?: boolean;
+  /**
+   * Trips leave their first stop when they did before, and later stops move. Otherwise trips keep
+   * their times at the first stop that has not changed. It matters only when the first stop changes.
+   */
+  keepStart?: boolean;
 }
 
 export interface StopRow {
@@ -87,4 +92,6 @@ export interface ReshapePlan {
   blocked: boolean;
   /** The trips that use the pattern, in departure order. */
   tripIds: number[];
+  /** Trips keep the time they leave the first stop, not their times at the unchanged stops. */
+  keepStart: boolean;
 }

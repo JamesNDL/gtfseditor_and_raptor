@@ -1,27 +1,13 @@
-import { useEffect, useState } from 'react';
 import { useApi, type RouteDetail } from '../../shared/api-client.ts';
 import { isRoadMode, startReshape } from '../builder.ts';
-import { Badge, fmt, shortStop, Tag } from '../../shared/ui/parts.tsx';
+import { Badge, fmt, shortStop } from '../../shared/ui/parts.tsx';
 import { NewStopTool } from '../NewStopTool.tsx';
 import { applyEdit } from '../../scenarios/scenario-client.ts';
 import { useStore } from '../../app/store.ts';
+import { StopList } from './StopList.tsx';
+import { TripTimes } from './TripTimes.tsx';
+import { useReshapePreview } from './use-reshape-preview.ts';
 import '../editing.css';
-
-interface Side {
-  coords: [number, number][];
-  trips: number;
-  /** "2 stops added, 1 removed" */
-  what: string;
-  /** "trip times about 4 min longer" */
-  change: string;
-}
-
-interface Preview extends Side {
-  /** How new stretches were drawn and timed; empty when there are none. */
-  stretches: string;
-  /** Null when the line runs one way only. */
-  otherWay: Side | { reason: string } | { same: true } | null;
-}
 
 const INSERT_AT = [
   {
@@ -33,18 +19,14 @@ const INSERT_AT = [
   { id: 'start', label: 'At the start', title: 'A clicked stop becomes the new first stop' },
 ] as const;
 
-/** Shown while an existing line's stops are being changed: extend, cut short, re-route, add or remove stops. */
+/** Shown while a stop pattern's stops are being changed: add, remove, move or replace stops. */
 export function ReshapePanel() {
   const builder = useStore((s) => s.builder);
   const busy = useStore((s) => s.editBusy);
   const error = useStore((s) => s.editError);
   const set = useStore((s) => s.set);
-  const scenarioId = useStore((s) => s.scenarioId);
   const reshape = builder?.reshape ?? null;
   const route = useApi<RouteDetail>(reshape ? `/api/routes/${reshape.routeId}` : null);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
-  const [working, setWorking] = useState(false);
 
   const stopKey = builder ? builder.stops.map((s) => s.id).join(',') : '';
   const roads = !!builder && isRoadMode(builder.modeId);
@@ -56,60 +38,17 @@ export function ReshapePanel() {
           followRoads: builder.followRoads,
           direct: roads && reshape.direct,
           bothWays: reshape.bothWays,
+          keepStart: reshape.keepStart,
         })
       : null;
 
-  // Work out what the change would do a moment after the stops change, and show its path on the map.
-  useEffect(() => {
-    if (!request) {
-      setPreview(null);
-      return;
-    }
-    const controller = new AbortController();
-    setWorking(true);
-    const timer = setTimeout(() => {
-      fetch(`/api/reshape-preview${scenarioId === null ? '' : `?s=${scenarioId}`}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: request,
-        signal: controller.signal,
-      })
-        .then(async (r) => ({ ok: r.ok, json: await r.json() }))
-        .then(({ ok, json }) => {
-          setWorking(false);
-          if (!ok) {
-            setPreview(null);
-            setHint(json.message ?? 'That change cannot be made');
-            set({ builderPath: null });
-            return;
-          }
-          const result = json as Preview;
-          setPreview(result);
-          setHint(null);
-          const other =
-            result.otherWay && 'coords' in result.otherWay ? result.otherWay.coords : null;
-          set({
-            builderPath: {
-              coords: result.coords,
-              description: result.stretches,
-              otherCoords: other,
-            },
-          });
-        })
-        .catch(() => {});
-    }, 300);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [request, scenarioId, set]);
+  const { preview, hint, working } = useReshapePreview(request);
 
   if (!builder || !reshape) return null;
 
   const update = (patch: Partial<typeof builder>) => set({ builder: { ...builder, ...patch } });
   const option = (patch: Partial<typeof reshape>) => update({ reshape: { ...reshape, ...patch } });
   const cancel = () => set({ builder: null, builderPath: null, placing: null });
-  const original = new Set(reshape.original.map((s) => s.id));
   const changed = stopKey !== reshape.original.map((s) => s.id).join(',');
   const r = route.data;
   const other = preview?.otherWay ?? null;
@@ -127,7 +66,8 @@ export function ReshapePanel() {
           <Badge color={builder.color}>{builder.name}</Badge>
           <div className="muted">
             Click a stop on the map to add it to the line. Click a stop that is already on the line,
-            or "Remove" below, to take it off.
+            or "Remove" below, to take it off. Drag a stop in the list, or use its arrows, to move
+            it. "Replace" puts another stop in its place.
           </div>
         </div>
 
@@ -244,10 +184,19 @@ export function ReshapePanel() {
               {!other && reshape.bothWays && (
                 <p className="muted">This stop pattern has no opposite direction to change.</p>
               )}
-              <p className="muted small">
-                Trips keep their times at the first stop that has not changed. Other stop patterns
-                of this line are not touched.
-              </p>
+              {preview.firstStop ? (
+                <TripTimes
+                  firstStop={preview.firstStop}
+                  oldFirstName={reshape.original[0].name}
+                  keepStart={reshape.keepStart}
+                  onChange={(keepStart) => option({ keepStart })}
+                />
+              ) : (
+                <p className="muted small">
+                  Trips keep their times at the first stop that has not changed.
+                </p>
+              )}
+              <p className="muted small">Other stop patterns of this line are not touched.</p>
             </>
           ) : (
             <p className="muted">{working ? 'Working it out ...' : (hint ?? '')}</p>
@@ -258,31 +207,25 @@ export function ReshapePanel() {
           <div className="section-head">
             <h3>Stops ({builder.stops.length})</h3>
             {changed && (
-              <button className="link" onClick={() => update({ stops: reshape.original })}>
+              <button
+                className="link"
+                onClick={() =>
+                  update({ stops: reshape.original, reshape: { ...reshape, replacing: null } })
+                }
+              >
                 Put back the published stops
               </button>
             )}
           </div>
-          <ol className="stops">
-            {builder.stops.map((s, i) => (
-              <li key={`${s.id}-${i}`}>
-                <span className="stop-time">{i + 1}</span>
-                <span className="stop-dot" style={{ borderColor: `#${builder.color}` }} />
-                <span className="stop-name">
-                  {shortStop(s.name)}
-                  {!original.has(s.id) && <Tag kind="info">new</Tag>}
-                </span>
-                <button
-                  className="skip-button always"
-                  title="Take this stop off the line"
-                  disabled={builder.stops.length <= 2}
-                  onClick={() => update({ stops: builder.stops.filter((_, k) => k !== i) })}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ol>
+          <StopList
+            stops={builder.stops}
+            original={reshape.original}
+            color={builder.color}
+            modeId={builder.modeId}
+            replacing={reshape.replacing}
+            onStops={(stops) => update({ stops, reshape: { ...reshape, replacing: null } })}
+            onReplacing={(replacing) => option({ replacing })}
+          />
         </section>
 
         <NewStopTool />
@@ -294,7 +237,12 @@ export function ReshapePanel() {
             className="button"
             disabled={busy || !preview || !changed}
             onClick={async () => {
-              const result = await applyEdit({ kind: 'reshape', ...JSON.parse(request!) });
+              // The trip times choice counts only while it is on screen: when the first stop changed.
+              const result = await applyEdit({
+                kind: 'reshape',
+                ...JSON.parse(request!),
+                keepStart: reshape.keepStart && !!preview?.firstStop,
+              });
               if (result) {
                 set({ builder: null, builderPath: null });
                 useStore.getState().open({ kind: 'route', id: reshape.routeId }, { replace: true });
