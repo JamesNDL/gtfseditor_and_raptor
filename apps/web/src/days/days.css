@@ -52,3 +52,34 @@
   font-size: 12px;
   white-space: pre-wrap;
 }
+
+.days-job p {
+  margin: 4px 0 0;
+}
+
+.days-job-done {
+  border-color: var(--accent);
+}
+
+.days-job-failed {
+  border-color: var(--danger-text);
+}
+
+/* A turning ring: the import is still going. */
+.days-spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 6px;
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: days-turn 0.8s linear infinite;
+}
+
+@keyframes days-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

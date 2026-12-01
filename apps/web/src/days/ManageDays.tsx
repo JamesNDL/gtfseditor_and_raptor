@@ -1,21 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useStore } from '../app/store.ts';
-import { getJson, type Baseline } from '../shared/api-client.ts';
 import { fmt } from '../shared/ui/parts.tsx';
+import { elapsedLabel } from './import-progress.ts';
+import type { DayImport } from './use-import.ts';
 import './days.css';
-
-interface ImportJob {
-  id: number;
-  what: string;
-  state: 'running' | 'done' | 'failed';
-  log: string[];
-}
-
-interface Feeds {
-  tfnsw: { keySet: boolean };
-  uploads: { name: string; bytes: number; uploadedAt: string }[];
-  job: ImportJob | null;
-}
 
 const megabytes = (bytes: number) => `${fmt(Math.max(1, Math.round(bytes / 1e6)))} MB`;
 
@@ -32,35 +20,15 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
  * from a GTFS zip on this computer. The import runs in the background on the server; its progress
  * is shown here, and the new day joins the day picker when it is ready.
  */
-export function ManageDays({ onClose }: { onClose: () => void }) {
+export function ManageDays({ days, onClose }: { days: DayImport; onClose: () => void }) {
   const baselines = useStore((s) => s.baselines);
-  const set = useStore((s) => s.set);
-  const [feeds, setFeeds] = useState<Feeds | null>(null);
+  const { feeds, job, status, now, load } = days;
   const [source, setSource] = useState<'tfnsw' | 'upload'>('tfnsw');
   const [upload, setUpload] = useState('');
   const [date, setDate] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The import whose end has been acted on, so that the days are read again once for each.
-  const seenDone = useRef<number | null>(null);
-
-  const load = () => getJson<Feeds>('/api/feeds').then(setFeeds);
-  useEffect(() => {
-    void load();
-  }, []);
-  const job = feeds?.job ?? null;
-  const running = job?.state === 'running';
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => void load(), 1500);
-    return () => clearInterval(timer);
-  }, [running]);
-  // A finished import has added a day (or replaced one): read the days again.
-  useEffect(() => {
-    if (!job || job.state !== 'done' || seenDone.current === job.id) return;
-    seenDone.current = job.id;
-    void getJson<Baseline[]>('/api/baselines').then((days) => set({ baselines: days }));
-  }, [job, set]);
+  const running = status === 'running';
 
   const act = async (label: string, work: () => Promise<void>) => {
     setBusy(label);
@@ -201,16 +169,32 @@ export function ManageDays({ onClose }: { onClose: () => void }) {
           </div>
 
           {job && (
-            <div className="days-job" role="status">
+            <div className={`days-job days-job-${job.state}`} role="status">
               <strong>
-                {job.state === 'running'
-                  ? 'Importing'
+                {running && <span className="days-spinner" aria-hidden="true" />}
+                {running
+                  ? `Importing, ${elapsedLabel(job.startedAt, now)} so far`
                   : job.state === 'done'
-                    ? 'Imported'
-                    : 'Not imported'}
+                    ? '✓ Imported'
+                    : '✕ Not imported'}
                 : {job.what}
               </strong>
+              {running && (
+                <p className="muted small">
+                  Still working. A whole-state feed takes several minutes; this can be closed and
+                  the import carries on.
+                </p>
+              )}
               <pre>{job.log.slice(-10).join('\n') || 'Starting ...'}</pre>
+            </div>
+          )}
+          {status === 'lost' && (
+            <div className="days-job days-job-failed" role="status">
+              <strong>✕ The import was lost</strong>
+              <p className="muted small">
+                The server was restarted while it ran, so it did not finish and no day was added.
+                Start it again.
+              </p>
             </div>
           )}
         </div>
