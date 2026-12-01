@@ -7,6 +7,7 @@ import { useStore } from '../app/store.ts';
 import { VehicleTypePicker } from '../catalogue/CataloguePanel.tsx';
 import { DuplicateLineForm } from './DuplicateLineForm.tsx';
 import { FrequencyEditor } from './FrequencyEditor.tsx';
+import { LineColour } from './LineColour.tsx';
 import { LineName } from './LineName.tsx';
 import { StopPatternList } from './StopPatternList.tsx';
 import { RoutePassengers } from '../sim/SimFigures.tsx';
@@ -72,6 +73,8 @@ export function RoutePanel({ routeId }: { routeId: number }) {
               <>
                 {' · '}
                 <LineName key={r.id} routeId={r.id} name={r.shortName ?? ''} />
+                {' · '}
+                <LineColour key={`colour-${r.id}`} routeId={r.id} color={r.color} />
               </>
             )}
           </div>
