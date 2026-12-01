@@ -199,3 +199,8 @@
 .trip-times-effect {
   display: block;
 }
+
+/* How a new stretch's path is chosen in Change route: dragging it, or the other direction's roads. */
+.path-choices p {
+  margin: 2px 0 6px 24px;
+}

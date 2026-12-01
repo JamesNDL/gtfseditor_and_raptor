@@ -50,6 +50,7 @@ import {
 } from '../vehicles/vehicles.ts';
 import { useAnalysisLayers } from './use-analysis-layers.ts';
 import { useAnalysisResultLayers } from './use-analysis-result-layers.ts';
+import { useBuilderPath } from './use-builder-path.ts';
 import './map.css';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -1068,51 +1069,7 @@ export function MapView({ onVehicleCount }: Props) {
     };
   }, [scenarioId, dataVersion, baselineId]);
 
-  // The line being drawn: a dashed path through the stops picked so far.
-  const builder = useStore((s) => s.builder);
-  const builderPath = useStore((s) => s.builderPath);
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const stops = builder?.stops ?? [];
-    const color = `#${builder?.color ?? 'ffffff'}`;
-    const reshape = builder?.reshape;
-    const original = new Set(reshape?.original.map((s) => s.id));
-    const current = new Set(stops.map((s) => s.id));
-    const point = (s: { lon: number; lat: number }, kind: string): GeoJSON.Feature => ({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
-      properties: { color, kind },
-    });
-    const features: GeoJSON.Feature[] = [
-      ...(reshape?.original.filter((s) => !current.has(s.id)).map((s) => point(s, 'gone')) ?? []),
-      ...stops.map((s) => point(s, !reshape || !original.has(s.id) ? 'new' : 'kept')),
-    ];
-    const line = (coordinates: number[][]) =>
-      features.push({
-        type: 'Feature',
-        geometry: { type: 'LineString', coordinates },
-        properties: { color },
-      });
-    // The worked-out path when there is one. A new line falls back to straight between its stops;
-    // a reshaped line shows nothing until its path is known, since the published line is still drawn.
-    if (builderPath) line(builderPath.coords);
-    else if (!reshape && stops.length >= 2)
-      line(
-        [...stops, ...(builder?.loop && stops.length >= 3 ? [stops[0]] : [])].map((s) => [
-          s.lon,
-          s.lat,
-        ]),
-      );
-    if (builderPath?.otherCoords) line(builderPath.otherCoords);
-    whenLoaded(() =>
-      (map.getSource('builder') as maplibregl.GeoJSONSource | undefined)?.setData({
-        type: 'FeatureCollection',
-        features,
-      }),
-    );
-    map.getCanvas().style.cursor = builder ? 'crosshair' : '';
-  }, [builder, builderPath]);
+  useBuilderPath(mapRef, whenLoaded);
 
   // The closure being set up: where it is, the area it covers, and where the traffic would go instead.
   const closing = useStore((s) => s.closing);

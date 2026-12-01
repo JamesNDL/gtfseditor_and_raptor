@@ -6,6 +6,8 @@ import { applyEdit } from '../../scenarios/scenario-client.ts';
 import { useStore } from '../../app/store.ts';
 import { StopList } from './StopList.tsx';
 import { TripTimes } from './TripTimes.tsx';
+import { viaOf } from '../path-via.ts';
+import { PathChoices } from './PathChoices.tsx';
 import { useReshapePreview } from './use-reshape-preview.ts';
 import '../editing.css';
 
@@ -39,6 +41,8 @@ export function ReshapePanel() {
           direct: roads && reshape.direct,
           bothWays: reshape.bothWays,
           keepStart: reshape.keepStart,
+          via: roads ? viaOf(builder) : [],
+          likeOtherWay: roads && reshape.likeOtherWay,
         })
       : null;
 
@@ -49,7 +53,8 @@ export function ReshapePanel() {
   const update = (patch: Partial<typeof builder>) => set({ builder: { ...builder, ...patch } });
   const option = (patch: Partial<typeof reshape>) => update({ reshape: { ...reshape, ...patch } });
   const cancel = () => set({ builder: null, builderPath: null, placing: null });
-  const changed = stopKey !== reshape.original.map((s) => s.id).join(',');
+  const pulled = roads ? viaOf(builder).length : 0;
+  const changed = pulled > 0 || stopKey !== reshape.original.map((s) => s.id).join(',');
   const r = route.data;
   const other = preview?.otherWay ?? null;
 
@@ -136,6 +141,13 @@ export function ReshapePanel() {
             />
             Work out the line's vehicles again
           </label>
+          {roads && (
+            <PathChoices
+              pulled={pulled}
+              likeOtherWay={reshape.likeOtherWay}
+              onLikeOtherWay={(likeOtherWay) => option({ likeOtherWay })}
+            />
+          )}
           <label className="timeline-check">
             <input
               type="checkbox"
