@@ -424,6 +424,32 @@ try {
       /Newcastle/,
       'the area chosen stays chosen',
     );
+    // "Manage" lists the sets of journeys, newest first; the one just made up is renamed there, and
+    // the drop-down names it by its new name and when it was added. Then it is named back.
+    await click('.sim-wizard button', 'Manage');
+    await waitFor(
+      `document.querySelectorAll('.journey-sets li').length > 0`,
+      'the list of sets of journeys',
+    );
+    const setName = await text('.journey-sets li:first-child .journey-set .grow div');
+    const chosenSet = `document.querySelector('.sim-wizard select[aria-label="Journeys to simulate"]').selectedOptions[0].textContent`;
+    for (const name of ['UI test journeys', setName]) {
+      await click('.journey-sets li:first-child .small-button', 'Rename');
+      await fill('.journey-sets input', name);
+      await click('.journey-sets .small-button', 'Save');
+      await waitFor(
+        `${chosenSet}.startsWith(${JSON.stringify(`${name} · 2,500 journeys · `)}) && /\\d{4}/.test(${chosenSet})`,
+        `the drop-down to show "${name}" and when it was added`,
+      );
+      if (name !== setName) await shot('sim-journey-sets');
+    }
+    assert.ok(
+      await find('.journey-sets li:first-child .small-button', 'Delete'),
+      'each set can be deleted',
+    );
+    await click('.sim-wizard button', 'Manage');
+    await waitFor(`!document.querySelector('.journey-sets')`, 'the list to fold away');
+    step('a set of journeys renamed from "Manage", and named back');
     await shot('sim-wizard-who-and-where');
     await click('.sim-footer button', 'Next');
     assert.match(

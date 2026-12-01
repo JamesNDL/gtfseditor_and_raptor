@@ -218,6 +218,25 @@ try {
   );
   step('uploaded demand is checked: one row refused, one stop id the timetable does not have');
 
+  // ---- renaming a set of journeys --------------------------------------------
+  const renamed = await ok('PATCH', `/api/demand/${uploaded.id}`, { name: '  e2e renamed  ' });
+  assert.equal(renamed.name, 'e2e renamed', 'the new name comes back, trimmed');
+  assert.equal(
+    (await get('/api/demand')).find((d) => d.id === uploaded.id).name,
+    'e2e renamed',
+    'and the list shows it',
+  );
+  assert.equal((await get(`/api/demand/${uploaded.id}`)).rows, 1503, 'its journeys are untouched');
+  for (const bad of [{ name: '   ' }, { name: 7 }, {}]) {
+    assert.equal(
+      (await call('PATCH', `/api/demand/${uploaded.id}`, bad)).status,
+      400,
+      'a set must keep a name',
+    );
+  }
+  assert.equal((await call('PATCH', '/api/demand/999999999', { name: 'x' })).status, 404);
+  step('a set of journeys is renamed; an empty name is refused');
+
   // ---- a BAU run, bounded to Newcastle ---------------------------------------
   assert.equal(
     (
