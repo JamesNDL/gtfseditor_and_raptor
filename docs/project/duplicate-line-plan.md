@@ -73,7 +73,7 @@
 
 **Not done, for the owner's check:**
 
-- `npm run test:ui` was not run: the machine had under 500 MB of memory free, too little for the dev servers and a browser. Steps for the main flow were added to `apps/web/test/ui-smoke.mjs` (11b2) but have never run, so the new screens have not been seen working in a browser. Covers AC-FR-8.1, 10.1, 13.1, 14.1, 15.1, 15.2 and 18.1 when it runs; dragging a row (AC-FR-13.1) has no scripted check.
+- `npm run test:ui` was run later on 1 Dec, twice, and passed both times (the journey router was not running, so its simulator step was skipped). The first run's screenshots showed two layout faults, since fixed: the Duplicate line form was squashed into the row of buttons, and the search box in a row being replaced was too narrow to read. Step 11b2 duplicates the line, opens a stop pattern from the tab, moves a stop with the arrows, marks one for replacing and calls it off, then undoes the copy. It has no check for dragging a row (AC-FR-13.1), for picking the replacement stop on the map or by name, for the trip times choice, or for "Delete" beside a stop pattern; the last three are covered through the API only.
 - NFR-1 (a line of about 1,000 trips in 10 seconds) was not timed: it needs the real feed and the dev servers.
 - AC-FR-16.1 "none of them deleted": the search uses `stopVisible`, as every other stop lookup does, but no test deletes a stop and then searches.
 

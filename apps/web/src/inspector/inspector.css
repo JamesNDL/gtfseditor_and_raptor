@@ -198,11 +198,15 @@
 }
 
 /* The form "Duplicate line" opens: the new line's name and how much later its trips run. */
+.inspector .actions {
+  flex-wrap: wrap;
+}
+
 .duplicate-line {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  width: 100%;
+  flex: 1 0 100%;
   padding: 10px 12px;
   border: 1px solid var(--surface-2);
   border-radius: 10px;

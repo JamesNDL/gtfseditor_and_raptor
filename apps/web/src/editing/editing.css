@@ -134,6 +134,21 @@
 .reshape-stops li.replacing {
   background: var(--surface-2);
   border-radius: 8px;
+  flex-wrap: wrap;
+}
+
+/* The search box gets the full width of the row, under the stop's buttons. */
+.reshape-stops li.replacing .stop-name {
+  display: contents;
+}
+
+.reshape-stops li.replacing .stop-actions {
+  margin-left: auto;
+}
+
+.reshape-stops li.replacing .replace-how {
+  order: 1;
+  flex: 1 0 100%;
 }
 
 .stop-actions {
