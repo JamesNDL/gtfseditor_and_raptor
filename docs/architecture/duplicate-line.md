@@ -62,7 +62,7 @@ Request: `{ kind: 'deletePattern', patternId }`. Finds the stop pattern's trips 
 `GET /api/baselines/:b/stops/search?q=&mode=&near=<lon>,<lat>&s=<scenario>` in a new file, `apps/api/src/scenarios/stop-search.ts`, registered from `scenarios/routes.ts`.
 
 - `q` of at least two characters, matched anywhere in the name without regard to case.
-- Road modes get stops (`location_type = 0`) whose `mode_ids` include the mode, or that the scenario added; other modes get stations (`location_type = 1`) that have a platform of the mode. A station picked for a train line is given a platform by the plan, as a clicked station is today.
+- Road modes get stops (`location_type = 0`) whose `mode_ids` include the mode (this holds for stops the scenario added too: decision D50, 1 Dec, replaced "or that the scenario added"); other modes get stations (`location_type = 1`) that have a platform of the mode. A station picked for a train line is given a platform by the plan, as a clicked station is today.
 - Deleted stops are left out with `stopVisible`.
 - Ordered by distance from `near` when given, else by name; at most 20. Each result is the shape the map hands `pickStop` (`id`, `name`, `isStation`, `lon`, `lat`).
 

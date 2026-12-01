@@ -16,11 +16,10 @@ import { planOtherWay } from './reshape/other-way.ts';
 import { planReshape } from './reshape/plan.ts';
 import type { ReshapeDeps } from './reshape/types.ts';
 
-// What closures, new lines and the preview routes use from reshaping.
+// What closures and new lines use from reshaping.
 export { ROAD_MODES };
-export { applyReshape, typicalChange } from './reshape/apply.ts';
-export { describeChange, describeNewStretches, describeStops } from './reshape/describe.ts';
-export { planOtherWay } from './reshape/other-way.ts';
+export { applyReshape } from './reshape/apply.ts';
+export { describeChange } from './reshape/describe.ts';
 export { planReshape } from './reshape/plan.ts';
 export { acrossTheRoad } from './reshape/stops.ts';
 export type { ReshapeDeps, ReshapePlan } from './reshape/types.ts';

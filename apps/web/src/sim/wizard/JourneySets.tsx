@@ -1,9 +1,8 @@
 import { useState } from 'react';
+import { JOURNEY_SET_NAME_LENGTH } from '@gtfs-editor/core';
 import { fmt } from '../../shared/ui/parts.tsx';
 import { send, type DemandSet } from '../sim-api.ts';
-import { addedOn, deleteWarning } from './demand-label.ts';
-
-const NAME_LENGTH = 120;
+import { addedOn, deletePath, deleteWarning } from './demand-label.ts';
 
 /**
  * Every set of journeys, newest first, with "Rename" and "Delete" on each: the way to keep the
@@ -26,12 +25,13 @@ export function JourneySets({
     setError(null);
     try {
       await send(method, url, body);
-      await onChanged();
       setRenaming(null);
       setDeleting(null);
     } catch (err) {
       setError((err as Error).message);
     }
+    // Read again either way: after a refusal the list may be what was out of date.
+    await onChanged().catch(() => {});
     setBusy(false);
   };
 
@@ -55,7 +55,7 @@ export function JourneySets({
                 <input
                   className="day-select grow"
                   value={renaming.text}
-                  maxLength={NAME_LENGTH}
+                  maxLength={JOURNEY_SET_NAME_LENGTH}
                   aria-label="Name of the set of journeys"
                   autoFocus
                   onChange={(e) => setRenaming({ id: d.id, text: e.target.value })}
@@ -133,7 +133,7 @@ export function JourneySets({
                 <button
                   className="button small-button danger"
                   disabled={busy}
-                  onClick={() => void change('DELETE', `/api/demand/${d.id}?force=true`)}
+                  onClick={() => void change('DELETE', deletePath(d))}
                 >
                   {busy ? 'Deleting ...' : 'Delete'}
                 </button>

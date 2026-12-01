@@ -19,3 +19,30 @@ export function replaceItem<T>(list: T[], at: number, item: T): T[] {
   out[at] = item;
   return out;
 }
+
+/** A stop in a stop list: a platform names its station in `parentId`, where that is known. */
+export interface ListedStop {
+  id: number;
+  parentId?: number | null;
+}
+
+/** Whether a stop in the list is the one picked: the stop itself, or a platform of a picked station. */
+export const isPicked = (listed: ListedStop, pick: { id: number; isStation: boolean }) =>
+  listed.id === pick.id || (pick.isStation && listed.parentId === pick.id);
+
+/**
+ * Puts a picked stop in the row at `at` (the row marked "Replace"). A stop the stop pattern had
+ * before goes back as itself, on the platform it used (`original`), not as a new stop (`fresh`).
+ * Gives back the list it was given when the row already holds the picked stop, or is not there.
+ */
+export function replaceStop<T extends ListedStop>(
+  stops: T[],
+  at: number,
+  pick: { id: number; isStation: boolean },
+  original: T[],
+  fresh: T,
+): T[] {
+  const row = stops[at];
+  if (!Number.isInteger(at) || row === undefined || isPicked(row, pick)) return stops;
+  return replaceItem(stops, at, original.find((s) => isPicked(s, pick)) ?? fresh);
+}

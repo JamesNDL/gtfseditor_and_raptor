@@ -24,3 +24,14 @@ export const maxSpeedMs = (modeId: string): number => (MODE_MAX_KMH[modeId] ?? 1
 /** The least time a vehicle of this mode needs to cover a distance, in whole seconds. */
 export const minRunSecs = (modeId: string, metres: number): number =>
   metres > 0 ? Math.ceil(metres / maxSpeedMs(modeId)) : 0;
+
+// What a person may type. The API enforces these and the screens show them, so they are kept here.
+
+/** The most letters in the name of a line a scenario made. */
+export const LINE_NAME_LENGTH = 40;
+
+/** The furthest, in minutes either way, a duplicated line's trips can be moved from the original's. */
+export const MOST_OFFSET_MINS = 120;
+
+/** The most letters in the name of a set of journeys. */
+export const JOURNEY_SET_NAME_LENGTH = 120;

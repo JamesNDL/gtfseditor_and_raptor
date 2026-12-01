@@ -1,9 +1,7 @@
 import { useState } from 'react';
+import { LINE_NAME_LENGTH, MOST_OFFSET_MINS } from '@gtfs-editor/core';
 import { useStore } from '../app/store.ts';
 import { applyEdit } from '../scenarios/scenario-client.ts';
-
-const NAME_LENGTH = 40;
-const MOST_OFFSET_MINS = 120;
 
 /**
  * "Duplicate line": copies the whole line, with every stop pattern and trip, as a separate new line
@@ -23,7 +21,7 @@ export function DuplicateLineForm({ routeId, name }: { routeId: number; name: st
         className="button"
         title="Copy this line, with every stop pattern and trip, as a new line you can change. This line stays as it is."
         onClick={() => {
-          setNewName(`${name} copy`.slice(0, NAME_LENGTH));
+          setNewName(`${name} copy`.slice(0, LINE_NAME_LENGTH));
           setOffset('0');
           setAsking(true);
         }}
@@ -62,7 +60,7 @@ export function DuplicateLineForm({ routeId, name }: { routeId: number; name: st
         <input
           className="day-select"
           value={newName}
-          maxLength={NAME_LENGTH}
+          maxLength={LINE_NAME_LENGTH}
           autoFocus
           onChange={(e) => setNewName(e.target.value)}
         />

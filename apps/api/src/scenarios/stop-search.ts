@@ -7,7 +7,7 @@ import { scenarioOf } from './engine.ts';
 import { stopVisible } from './stops-visible.ts';
 
 /** A stop as the map hands one to the tool that is picking stops. */
-export interface FoundStop {
+interface FoundStop {
   id: number;
   name: string;
   isStation: boolean;
@@ -31,7 +31,7 @@ export function stopSearchRoutes(app: FastifyInstance, sql: Sql) {
   /**
    * Stops of a day whose names hold the text: bus and coach stops for a road mode, stations that
    * have a platform of the mode otherwise. Stops the scenario deleted are left out and ones it
-   * added are in. Nearest to `near` first when it is given, else by name.
+   * added for that mode are in (decision D50). Nearest to `near` first when it is given, else by name.
    */
   app.get('/api/baselines/:b/stops/search', async (req): Promise<FoundStop[]> => {
     const baselineId = int((req.params as { b: string }).b);
@@ -41,10 +41,9 @@ export function stopSearchRoutes(app: FastifyInstance, sql: Sql) {
     const sc = await scenarioOf(req, sql);
     const mode = query.mode ?? null;
     const near = parsePoint(query.near);
+    // A stop the scenario added carries the mode it was added for, as a published stop does.
     const suits = (alias: string) =>
-      mode === null
-        ? sql`true`
-        : sql`(${mode} = any(${sql(alias)}.mode_ids) or ${sql(alias)}.scenario_id is not null)`;
+      mode === null ? sql`true` : sql`${mode} = any(${sql(alias)}.mode_ids)`;
     const kind =
       mode === null || ROAD_MODES.has(mode)
         ? sql`s.location_type = 0 and ${suits('s')}`

@@ -28,6 +28,14 @@ export function demandLabel(
   return [d.name, size, addedOn(d.createdAt), d.madeBy].filter(Boolean).join(' · ');
 }
 
+/**
+ * Where a delete is sent. The server refuses to delete a set that runs were made from unless told
+ * to go ahead; it is told so only when the question asked (`deleteWarning`) has already said there
+ * are runs. If runs were made since the list was read, the server refuses and the list is read again.
+ */
+export const deletePath = (d: Pick<DemandSet, 'id' | 'runs'>) =>
+  `/api/demand/${d.id}${d.runs > 0 ? '?force=true' : ''}`;
+
 /** What is asked before a set is deleted, given how many runs were made from it. */
 export function deleteWarning(runs: number): string {
   if (runs === 0) return 'Delete these journeys for good?';

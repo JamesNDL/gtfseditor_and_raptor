@@ -197,10 +197,13 @@
   margin: 0 0 6px;
 }
 
-/* The form "Duplicate line" opens: the new line's name and how much later its trips run. */
+/* A row of buttons in the panel wraps, so that a form opened from one of them (Duplicate line)
+   gets a row of its own. */
 .inspector .actions {
   flex-wrap: wrap;
 }
+
+/* The form "Duplicate line" opens: the new line's name and how much later its trips run. */
 
 .duplicate-line {
   display: grid;
@@ -270,6 +273,11 @@
   flex: 1;
   min-width: 0;
   text-align: left;
+}
+
+/* The two lines of a stop pattern's row: where it runs, and its stops. */
+.stop-pattern-text > span {
+  display: block;
 }
 
 .stop-pattern-delete {

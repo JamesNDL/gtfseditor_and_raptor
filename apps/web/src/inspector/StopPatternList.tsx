@@ -19,19 +19,21 @@ export function StopPatternList({ route, editing }: { route: RouteDetail; editin
     color: route.color,
   };
 
+  // Spans, not divs, inside the row: while editing the row is a button, which may only hold text
+  // and spans.
   return (
-    <ul className={`rows stop-patterns${editing ? ' clickable' : ''}`}>
+    <ul className={`rows${editing ? ' clickable' : ''}`}>
       {route.patterns.map((p) => {
         const label = `${shortStop(p.firstStop)} → ${shortStop(p.lastStop)}`;
         const about = (
           <>
-            <div className="grow">
-              <div className="ellipsis">{label}</div>
-              <div className="muted">
+            <span className="grow stop-pattern-text">
+              <span className="ellipsis">{label}</span>
+              <span className="muted">
                 {p.stopCount} stops{p.headsign ? ` · to ${p.headsign}` : ''}
-              </div>
-            </div>
-            <div className="row-end">{fmt(p.tripCount)} trips</div>
+              </span>
+            </span>
+            <span className="row-end">{fmt(p.tripCount)} trips</span>
           </>
         );
         if (!editing) {

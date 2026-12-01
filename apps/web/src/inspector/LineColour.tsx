@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../app/store.ts';
-import { refreshScenario } from '../scenarios/scenario-client.ts';
+import { changeLine } from './line-change.ts';
 
 /**
  * A colour box for a line the scenario made (duplicated or drawn). Published lines keep their
@@ -10,9 +10,11 @@ import { refreshScenario } from '../scenarios/scenario-client.ts';
 export function LineColour({ routeId, color }: { routeId: number; color: string }) {
   const scenarioId = useStore((s) => s.scenarioId);
   const box = useRef<HTMLInputElement>(null);
-  // The colour being picked; null when the box shows the line's own.
+  const own = `#${color.toLowerCase()}`;
+  // The colour being picked or just saved, until the line read again shows it; null otherwise.
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const shown = picked !== null && picked !== own ? picked : own;
 
   // The picker reports every colour passed over as "input"; the browser's own "change" comes once,
   // when a colour is settled on, and only then is it saved. (React's onChange fires for both.)
@@ -20,20 +22,11 @@ export function LineColour({ routeId, color }: { routeId: number; color: string 
     const input = box.current;
     if (!input || scenarioId === null) return;
     const save = async () => {
-      const res = await fetch(`/api/scenarios/${scenarioId}/routes/${routeId}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ color: input.value }),
-      });
-      if (res.ok) {
-        setError(null);
-        // The line list, the map and this panel all show the colour.
-        await refreshScenario();
-      } else {
-        const body = (await res.json().catch(() => ({}))) as { message?: string };
-        setError(body.message ?? 'The colour could not be changed');
-      }
-      setPicked(null);
+      const problem = await changeLine(scenarioId, routeId, { color: input.value });
+      setError(problem);
+      // Not saved: the box goes back to the line's own colour. Saved: it keeps the new one, which
+      // the line will carry once it has been read again.
+      if (problem) setPicked(null);
     };
     const onSettled = () => void save();
     input.addEventListener('change', onSettled);
@@ -51,7 +44,7 @@ export function LineColour({ routeId, color }: { routeId: number; color: string 
         ref={box}
         type="color"
         aria-label="Colour of the line"
-        value={picked ?? `#${color.toLowerCase()}`}
+        value={shown}
         onChange={(e) => setPicked(e.target.value)}
       />
       {error && <span className="error-text small">{error}</span>}

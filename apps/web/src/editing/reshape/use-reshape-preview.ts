@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../../app/store.ts';
 
-export interface PreviewSide {
+interface PreviewSide {
   coords: [number, number][];
   trips: number;
   /** "2 stops added, 1 removed" */
@@ -12,7 +12,7 @@ export interface PreviewSide {
   change: string;
 }
 
-export interface ReshapePreview extends PreviewSide {
+interface ReshapePreview extends PreviewSide {
   /** How new stretches were drawn and timed; empty when there are none. */
   stretches: string;
   /**
@@ -70,7 +70,15 @@ export function useReshapePreview(request: string | null) {
             },
           });
         })
-        .catch(() => {});
+        .catch(() => {
+          // Called off because the list changed again: the next request answers. Otherwise the
+          // editor's server did not answer, and the panel must stop saying it is working.
+          if (controller.signal.aborted) return;
+          setAnswered(request);
+          setPreview(null);
+          setHint("The change could not be worked out: the editor's server did not answer");
+          set({ builderPath: null });
+        });
     }, WAIT_MS);
     return () => {
       clearTimeout(timer);
