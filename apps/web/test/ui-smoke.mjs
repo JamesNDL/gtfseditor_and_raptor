@@ -959,7 +959,9 @@ try {
     `!document.querySelector('.inspector .reshape-stops li.replacing')`,
     'the replacement to be called off',
   );
-  // Replace the first stop for real: mark it, find another station by name, and pick it. The row
+  // Replace the first stop for real: mark it, find another station by name, and pick it. (A station
+  // whose first word a stop on the line shares is passed over: picking the station of the stop in
+  // the row rightly changes nothing.) The row
   // takes the new stop, the mark comes off, and as the first stop changed the preview offers the
   // choice of which times trips keep. Nothing is applied: the panel is closed afterwards.
   await click('.inspector .reshape-stops li:first-child .skip-button', 'Replace');
@@ -971,12 +973,12 @@ try {
     'stations found by name',
   );
   const onLine = await js(
-    `[...document.querySelectorAll('.inspector .reshape-stops li .stop-name')].map((n) => n.firstChild.textContent.split(' ')[0])`,
+    `[...document.querySelectorAll('.inspector .reshape-stops li .stop-name')].map((n) => n.firstChild.textContent.match(/[A-Za-z]+/)?.[0])`,
   );
   const pickedName = await js(`(() => {
     const onLine = ${JSON.stringify(onLine)};
     const other = [...document.querySelectorAll('.inspector .stop-search-results button')]
-      .find((b) => !onLine.includes(b.textContent.trim().split(' ')[0]));
+      .find((b) => !onLine.includes(b.textContent.match(/[A-Za-z]+/)?.[0]));
     if (!other) return null;
     other.click();
     return other.textContent.trim();

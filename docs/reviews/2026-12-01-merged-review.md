@@ -150,3 +150,27 @@ Nothing has been raised in a tracker yet, and nothing was changed in the code: t
 ## Left on this machine
 
 Two throwaway scenarios per run were made and deleted. Three core files were changed for the break-the-code checks and put back (`git status` shows none changed). The six sets of journeys are untouched.
+
+## After the fixes (1 Dec 2026, branch `fix/review-1-dec`)
+
+Written by the same assistant that made the fixes, so this is a record of what was done and run, not a second independent review.
+
+| Finding | What was done |
+|---|---|
+| F1 | `replaceStop` in `packages/core/src/edits/stop-list.ts` now decides which row a picked stop replaces; seven unit tests; a browser step replaces the first stop by name and checks the row, the preview and the trip-times choice. |
+| F2 | **Not done.** The six long files are as long as they were on `master`; none grew in this branch. Each needs a refactor ticket. |
+| F3 | The end-to-end file is three suites (177, 117 and 205 lines) with a shared client (82). |
+| F4 | Both casts removed. |
+| F5, F6 | "Delete" sends `force=true` only when the list has said there are runs, and reads the list again after a refusal; a deleted set is not shown as chosen. |
+| F7 | `scenarioMade` is true only for the open scenario's lines; checked end to end. |
+| F8 | One helper sends a new name or colour and reports a lost connection; the colour box keeps the picked colour until the line is read again. |
+| F9 | Names must be text and offsets whole numbers; a missing offset means none. Checked end to end. |
+| F10 | Stop search matches added stops by mode (decision D50); checked end to end with an added bus stop, an added station and a deleted stop. |
+| F11 | The preview's first-stop shift is checked against the way the trip then moves; a line's own colour is checked on a copy of a copy. |
+| F12, F13 | Unused exports and re-exports removed; the class with no rule removed; spans inside the button; limits in `packages/core/src/limits.ts`; the comment moved. Not done: `StopList` still calls `pickStop` itself, and the stop-name tidying is still in four places. |
+| N4 | A preview that cannot be reached now says so. |
+| N1, N2, N3, N5 | N5 recorded as decision D49. The others are as they were. |
+
+Run after the fixes: `npm test` (561 pass), `npm run typecheck`, `npm run lint` (no warning in a changed file that was not there before), `npm run format:check`, `npm run test:e2e:fixture` (all five suites pass) and `npm run test:ui`. The browser test was run twice: the first run passed the simulator steps (with the journey router up) and failed at the new replace step because the test picked the station of the stop already in the row, which rightly changes nothing; the test was corrected and the second run, without the simulator steps, passed in full.
+
+Still not run: `npm run test:sim`, the NFR-1 timing, and deleting a set that has runs through the screen.
