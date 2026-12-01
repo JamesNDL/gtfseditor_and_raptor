@@ -28,7 +28,7 @@
 | Size | L |
 | Who | agent |
 | Review tier | `review-light`: no production deploy, no IAM, no data deletion (deleting a stop pattern removes trips from a scenario and can be undone) |
-| Status | In progress |
+| Status | In review |
 | Requirements | FR-1 to FR-19, NFR-1 to NFR-4 |
 | Depends on | Nothing |
 
@@ -64,6 +64,30 @@
 **Stop and ask:** anything that would need a migration; any change to what an existing edit kind does when sent as it is sent today; anything the architecture does not settle.
 
 **Definition of done:** tests committed first and passing; the suites above green; `PLAN.md` "Where we are", `docs/codebase-map.md` and the glossary's "proposed" marks brought up to date; a pull request open for the owner's check.
+
+### Closing note (1 Dec 2026)
+
+**Built:** everything in the brief, on `feature/duplicate-line`. The failing tests were committed first (`7b7e146`), then the code (`34043e1`).
+
+**Tests:** `npm test` (538 pass), `npm run typecheck`, `npm run lint` (no new warnings), `npm run format:check` and `npm run test:e2e:fixture` (scenario, duplicate line and analysis suites) all pass.
+
+**Not done, for the owner's check:**
+
+- `npm run test:ui` was not run: the machine had under 500 MB of memory free, too little for the dev servers and a browser. Steps for the main flow were added to `apps/web/test/ui-smoke.mjs` (11b2) but have never run, so the new screens have not been seen working in a browser. Covers AC-FR-8.1, 10.1, 13.1, 14.1, 15.1, 15.2 and 18.1 when it runs; dragging a row (AC-FR-13.1) has no scripted check.
+- NFR-1 (a line of about 1,000 trips in 10 seconds) was not timed: it needs the real feed and the dev servers.
+- AC-FR-16.1 "none of them deleted": the search uses `stopVisible`, as every other stop lookup does, but no test deletes a stop and then searches.
+
+**Deviation to decide (for the BA):** the BRD says "with a scenario open" for Duplicate line and the Stop patterns tab (FR-1, FR-10, AC-FR-1.2). They were built to behave like their neighbours, "Change route" and "Delete line": shown whenever a day is open, and the first change starts a scenario by itself. Either the BRD's wording changes or the buttons are hidden until a scenario is open.
+
+**Decisions made while building:**
+
+- The reshape preview routes moved to `apps/api/src/scenarios/edits/reshape/routes.ts`, as closures' routes are, so `scenarios/routes.ts` got shorter (408 to 346 lines) rather than longer.
+- The copy's `extra` holds only `copyOf`, not the original's `extra`, so a copy of a part of a line is not itself treated as a part.
+- A stop picked to replace another may already be elsewhere on the line; the preview refuses it only if that puts the same stop twice in a row.
+
+**File lengths:** `ReshapePanel.tsx` 265, `StopList.tsx` 144, `duplicate-line.ts` 101, `stop-search.ts` 66, the rest under 100; `RoutePanel.tsx` 379 (was 383) and `ui-smoke.mjs` remain over the limit, as before.
+
+**For epic close-out:** the codebase map, glossary and `PLAN.md` were updated in this ticket, as its definition of done asked.
 
 ## Coverage
 
