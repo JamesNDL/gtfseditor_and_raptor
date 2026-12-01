@@ -172,6 +172,79 @@ try {
     );
   }
 
+  // ---- A change that makes trips much longer leaves vehicles whose next trip leaves before they
+  // arrive, unless the line's vehicles are worked out again with the change. (Asked for by the
+  // owner on 2 Dec: B1 sent on to Central left 179 such clashes.) ----
+  {
+    const before = await sc.head();
+    const end = stops[stops.length - 1];
+    const prev = stops[stops.length - 2];
+    const apart = Math.hypot(
+      (end.lon - prev.lon) * Math.cos((end.lat * Math.PI) / 180) * 111320,
+      (end.lat - prev.lat) * 110540,
+    );
+    // 12 km beyond the last stop: well over half an hour more on every trip.
+    const scale = 12000 / Math.max(1, apart);
+    const far = await edit({
+      kind: 'addStop',
+      name: 'Zzpeer Far',
+      modeId: 'bus',
+      lon: end.lon + (end.lon - prev.lon) * scale,
+      lat: end.lat + (end.lat - prev.lat) * scale,
+    });
+    assert.equal(far.status, 200, JSON.stringify(far.body));
+    const longer = {
+      kind: 'reshape',
+      patternId: main.id,
+      stopIds: [...ids, far.body.stops[0].id],
+      bothWays: false,
+      followRoads: false,
+    };
+    const onLine = async () => {
+      const trips = await get(`/api/routes/${copyId}/trips${q}`);
+      const mine = new Set(trips.map((t) => t.id));
+      const clashes = (await get(`/api/scenarios/${S}`)).conflicts.filter(
+        (c) => c.kind === 'vehicle' && (mine.has(c.tripId) || mine.has(c.otherTripId)),
+      );
+      return { trips, clashes, vehicles: new Set(trips.map((t) => t.vehicleDayId)).size };
+    };
+    const tripsBefore = (await onLine()).trips.length;
+
+    const kept = await edit(longer);
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    const left = await onLine();
+    assert.ok(
+      left.clashes.length > 0,
+      'trips half an hour longer on their old vehicles clash with the next trip',
+    );
+    assert.match(left.clashes[0].title, /next trip leaves before it arrives/);
+    await sc.undo();
+
+    const replanned = await edit({ ...longer, replan: true });
+    assert.equal(replanned.status, 200, JSON.stringify(replanned.body));
+    assert.match(replanned.body.summary, /vehicles worked out again/i);
+    const now = await onLine();
+    assert.deepEqual(now.clashes, [], 'no vehicle of the line is asked to leave before it arrives');
+    assert.equal(now.trips.length, tripsBefore, 'every trip is still there');
+    assert.ok(
+      now.trips.every((t) => t.vehicleDayId !== null),
+      'and every trip has a vehicle',
+    );
+    assert.ok(now.vehicles >= left.vehicles, 'longer trips do not take fewer vehicles');
+    const head = await sc.head();
+    await sc.undo();
+    assert.equal(
+      await sc.head(),
+      head - 1,
+      'one undo takes back the route and the vehicles together',
+    );
+    assert.equal((await onLine()).clashes.length, 0);
+    while ((await sc.head()) > before) await sc.undo();
+    step(
+      `a longer route with its vehicles worked out again: ${left.clashes.length} clashes without, none with; ${left.vehicles} vehicles became ${now.vehicles}`,
+    );
+  }
+
   // ---- Change route: replace the first stop, with each choice of trip times (FR-17) ----
   const preview = (body) => send('POST', `/api/reshape-preview${q}`, body);
   const replaced = [newFirst.id, ...ids.slice(1)];
