@@ -11,7 +11,8 @@ import { ModePanel } from '../map/ModePanel.tsx';
 import { ScenarioPanel } from '../scenarios/ScenarioPanel.tsx';
 import { SimPanel } from '../sim/SimPanel.tsx';
 import { isActive } from '../sim/sim-api.ts';
-import { useStore, type LeftPane } from './store.ts';
+import { useStore } from './store.ts';
+import type { LeftPane } from './store-types.ts';
 
 const icon = (path: React.ReactNode) => (
   <svg

@@ -3,7 +3,8 @@ import { distanceM } from '@gtfs-editor/core';
 import { Badge, fmt } from '../../shared/ui/parts.tsx';
 import { togglePart } from '../builder.ts';
 import { applyEdit } from '../../scenarios/scenario-client.ts';
-import { SIDE_COLORS, useStore, type Closing } from '../../app/store.ts';
+import { SIDE_COLORS, useStore } from '../../app/store.ts';
+import type { Closing } from '../../app/store-types.ts';
 import '../editing.css';
 
 type Action =
