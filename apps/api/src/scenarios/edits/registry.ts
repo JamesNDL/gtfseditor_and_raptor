@@ -10,8 +10,10 @@ import { editClose, type CloseBody } from './closure.ts';
 import { editCreateLine } from './create-line.ts';
 import { editDelete } from './delete.ts';
 import { editDeleteLine } from './delete-line.ts';
+import { editDeletePattern } from './delete-pattern.ts';
 import { editDeleteStop, type DeleteStopBody } from './delete-stop.ts';
 import { editDuplicate } from './duplicate.ts';
+import { editDuplicateLine } from './duplicate-line.ts';
 import { editHeadway } from './headway.ts';
 import { editLineFrequency } from './line-frequency.ts';
 import { editMoveToVehicle } from './move-to-vehicle.ts';
@@ -27,7 +29,9 @@ const EDIT_KINDS = {
   shift: editShift,
   delete: editDelete,
   deleteLine: editDeleteLine,
+  deletePattern: editDeletePattern,
   duplicate: editDuplicate,
+  duplicateLine: editDuplicateLine,
   skipStop: editSkipStop,
   headway: editHeadway,
   setVehicle: editSetVehicle,

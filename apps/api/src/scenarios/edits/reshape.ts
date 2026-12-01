@@ -37,11 +37,14 @@ export interface ReshapeBody {
   followRoads?: boolean;
   direct?: boolean;
   bothWays?: boolean;
+  /** Trips keep the time they leave the first stop, when the first stop changes. */
+  keepStart?: boolean;
 }
 export const reshapeOptions = (body: ReshapeBody) => ({
   followRoads: body.followRoads !== false,
   direct: body.direct === true,
   platformIndex: 0,
+  keepStart: body.keepStart === true,
 });
 
 /**

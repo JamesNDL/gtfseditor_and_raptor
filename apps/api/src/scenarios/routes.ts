@@ -3,26 +3,18 @@
 import { COORD_SCALE, encodePack, simplifyIndices, type PackArrays } from '@gtfs-editor/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Sql } from '@gtfs-editor/gtfs/db';
-import {
-  describeChange,
-  describeNewStretches,
-  describeStops,
-  planOtherWay,
-  planReshape,
-  reshapeDeps,
-  reshapeOptions,
-  typicalChange,
-  type ReshapeBody,
-} from './edits/reshape.ts';
 import { closureRoutes } from './edits/closure/routes.ts';
+import { reshapeRoutes } from './edits/reshape/routes.ts';
 import { deleteStopRoutes } from './edits/delete-stop.ts';
 import { scheduleRoutes } from './schedule-routes.ts';
+import { lineRoutes } from './line-routes.ts';
+import { stopSearchRoutes } from './stop-search.ts';
 import { closureDeps, deleteStopDeps } from './edits/deps.ts';
 import { isEditKind, runEdit, type EditRequest } from './edits/registry.ts';
 import { describeMethod, linePath } from '../routing/roads.ts';
 import { findConflicts } from './clashes.ts';
 import { scenarioStopsGeoJson } from './stops.ts';
-import { applyEdit, dayFigures, scenarioOf, visible, type Scenario } from './engine.ts';
+import { applyEdit, dayFigures, visible, type Scenario } from './engine.ts';
 import { fail } from '../http.ts';
 
 /** One stop time as the playback pack reads it. */
@@ -211,63 +203,9 @@ export function registerScenarioRoutes(app: FastifyInstance, sql: Sql) {
   closureRoutes(app, sql, { loadScenario, idParam, deps: closureDeps });
   deleteStopRoutes(app, sql, { loadScenario, idParam: idParam as never, deps: deleteStopDeps });
   scheduleRoutes(app, sql);
-
-  /** The stops of one stop pattern, in calling order, for the reshaping tool. */
-  app.get('/api/patterns/:id/stops', async (req) => {
-    const id = Number((req.params as { id: string }).id);
-    if (!Number.isInteger(id)) throw fail(400, 'Bad pattern id');
-    const [pattern] = await sql`
-      select p.id, p.route_id as "routeId", coalesce(p.direction_id, 0) as direction, p.headsign from patterns p where p.id = ${id}`;
-    if (!pattern) throw fail(404, 'Stop pattern not found');
-    const stops = await sql`
-      select s.id, s.name, s.parent_id as "parentId", ST_X(s.geom) as lon, ST_Y(s.geom) as lat
-      from patterns p cross join unnest(p.stop_ids) with ordinality as o(stop_id, n)
-      join stops s on s.id = o.stop_id where p.id = ${id} order by o.n`;
-    return { ...pattern, stops };
-  });
-
-  /** What a reshape would do, for the preview while the stops are being changed. Changes nothing. */
-  app.post('/api/reshape-preview', async (req) => {
-    const body = req.body as ReshapeBody;
-    const sc = await scenarioOf(req, sql);
-    const options = reshapeOptions(body);
-    const plan = await planReshape(
-      sql,
-      sc,
-      Number(body.patternId),
-      body.stopIds ?? [],
-      options,
-      reshapeDeps,
-    );
-    const other =
-      body.bothWays === false ? null : await planOtherWay(sql, sc, plan, options, reshapeDeps);
-    const side = async (p: typeof plan) => ({
-      coords: p.coords,
-      added: p.added,
-      removed: p.removed,
-      trips: p.tripIds.length,
-      change: describeChange(await typicalChange(sql, p)),
-      what: describeStops(p),
-    });
-    return {
-      ...(await side(plan)),
-      stretches: describeNewStretches(plan),
-      stops: plan.stops.map((s) => ({
-        id: s.id,
-        name: s.name,
-        lon: s.lon,
-        lat: s.lat,
-        parentId: s.parentId,
-      })),
-      otherWay: !other
-        ? null
-        : 'plan' in other
-          ? await side(other.plan)
-          : 'reason' in other
-            ? { reason: other.reason }
-            : { same: true },
-    };
-  });
+  reshapeRoutes(app, sql);
+  lineRoutes(app, sql);
+  stopSearchRoutes(app, sql);
 
   /** Stops this scenario added, as GeoJSON for the map. */
   app.get('/api/scenarios/:id/stops', async (req) =>

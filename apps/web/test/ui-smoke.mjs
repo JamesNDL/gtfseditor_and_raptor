@@ -865,6 +865,75 @@ try {
   await shot('reshaped');
   step(`route changed by clicking ${third.tip.split(' · ')[0]}: ${previewText.slice(0, 160)}`);
 
+  // 11b2. Duplicate the line, open one of the copy's stop patterns from the Stop patterns tab, move
+  // a stop and mark one to be replaced, then put everything back (BRD duplicate-line, main flow).
+  await click('.inspector .button', 'Duplicate line');
+  await waitFor(
+    `document.querySelector('.duplicate-line input')?.value === 'UI1 copy'`,
+    'the form with the name of the copy',
+  );
+  await shot('duplicate-line');
+  await click('.duplicate-line .button', 'Duplicate');
+  await waitFor(
+    `document.querySelector('.inspector .badge')?.textContent === 'UI1 copy'`,
+    'the copy to open',
+    60000,
+  );
+  await waitFor(
+    `document.querySelector('.scenario-actions')?.textContent.includes('7 changes')`,
+    'the duplicate to be listed as a change',
+    30000,
+  );
+  assert.ok(await find('.inspector .link', 'Rename'), 'a line the scenario made can be renamed');
+  await click('.inspector .tabs button', 'Stop patterns');
+  await click('.inspector .stop-pattern .row');
+  await waitFor(
+    `document.querySelector('.inspector strong')?.textContent === 'Change the route'`,
+    'Change route to open from the stop pattern',
+  );
+  const nameAt = (i) =>
+    `document.querySelectorAll('.inspector .reshape-stops li .stop-name')[${i}]?.firstChild?.textContent`;
+  const firstWas = await waitFor(nameAt(0), "the stop pattern's stops");
+  assert.equal(
+    await js(
+      `[...document.querySelectorAll('.inspector .timeline-check')].find((l) => l.textContent.includes('other direction'))?.querySelector('input').checked`,
+    ),
+    false,
+    'the other direction is not changed unless asked',
+  );
+  await click('.inspector .reshape-stops li:first-child [aria-label$=" down"]');
+  await waitFor(`${nameAt(1)} === ${JSON.stringify(firstWas)}`, 'the first stop to move down');
+  await click('.inspector .reshape-stops li:nth-child(2) [aria-label$=" up"]');
+  await waitFor(`${nameAt(0)} === ${JSON.stringify(firstWas)}`, 'the stop to move back up');
+  await click('.inspector .reshape-stops li:first-child .skip-button', 'Replace');
+  await waitFor(
+    `!!document.querySelector('.inspector .reshape-stops li.replacing .stop-search input')`,
+    'the row to be marked, with its search box',
+  );
+  await shot('replacing-a-stop');
+  await click('.inspector .reshape-stops li.replacing .skip-button', 'Cancel');
+  await waitFor(
+    `!document.querySelector('.inspector .reshape-stops li.replacing')`,
+    'the replacement to be called off',
+  );
+  await click('.inspector .icon-button');
+  await waitFor(
+    `document.querySelector('.inspector .badge')?.textContent === 'UI1 copy'`,
+    'the copy again',
+  );
+  await key('z', 'KeyZ', 2, 90);
+  await waitFor(
+    `document.querySelector('.scenario-actions')?.textContent.includes('6 changes')`,
+    'the duplicate to be undone',
+    30000,
+  );
+  await click('.inspector .link', 'Back');
+  await waitFor(
+    `document.querySelector('.inspector h2') && document.querySelector('.inspector .badge')?.textContent === 'UI1'`,
+    'the original line again',
+  );
+  step('line duplicated; a stop moved and marked for replacing from the Stop patterns tab; undone');
+
   // 11c. Add a station that does not exist yet by naming it and clicking the map, and run the line to it.
   await click('.inspector .button', 'Change route');
   await waitFor(

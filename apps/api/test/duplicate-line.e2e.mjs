@@ -31,6 +31,8 @@ const q = `?s=${S}`;
 const edit = (body) => send('POST', `/api/scenarios/${S}/edits`, body);
 const head = async () => (await get(`/api/scenarios/${S}`)).head;
 const patternStops = async (id) => (await get(`/api/patterns/${id}/stops`)).stops.map((s) => s.id);
+// Stop patterns with their trip counts, in a set order (the API lists them by trip count, and ties can fall either way).
+const counts = (patterns) => patterns.map((p) => [p.id, p.tripCount]).sort((a, b) => a[0] - b[0]);
 const byWayAndTime = (a, b) =>
   a.direction - b.direction || a.startSecs - b.startSecs || a.id - b.id;
 
@@ -195,10 +197,7 @@ try {
     assert.equal(del.status, 200, JSON.stringify(del.body));
     const now = await get(`/api/routes/${copyId}${q}`);
     assert.equal(now.tripCount, was.tripCount - gone.tripCount);
-    assert.deepEqual(
-      now.patterns.map((p) => [p.id, p.tripCount]),
-      was.patterns.filter((p) => p.id !== gone.id).map((p) => [p.id, p.tripCount]),
-    );
+    assert.deepEqual(counts(now.patterns), counts(was.patterns.filter((p) => p.id !== gone.id)));
     assert.equal(
       (await edit({ kind: 'deletePattern', patternId: gone.id })).status,
       400,
@@ -206,8 +205,8 @@ try {
     );
     await send('POST', `/api/scenarios/${S}/undo`);
     assert.deepEqual(
-      (await get(`/api/routes/${copyId}${q}`)).patterns.map((p) => [p.id, p.tripCount]),
-      was.patterns.map((p) => [p.id, p.tripCount]),
+      counts((await get(`/api/routes/${copyId}${q}`)).patterns),
+      counts(was.patterns),
     );
     step(`delete a stop pattern, and undo (AC-FR-11.1, AC-FR-11.2): ${del.body.summary}`);
   }
@@ -246,9 +245,14 @@ try {
       assert.equal(typeof s.lon, 'number');
       assert.equal(s.isStation, false);
     }
-    const far = (s) => Math.hypot(s.lon - stops[0].lon, s.lat - stops[0].lat);
+    // Metres on a flat map are close enough to tell nearer from further; 1% allows for the difference.
+    const far = (s) =>
+      Math.hypot(
+        (s.lon - stops[0].lon) * Math.cos((stops[0].lat * Math.PI) / 180),
+        s.lat - stops[0].lat,
+      );
     for (let i = 1; i < found.length; i++)
-      assert.ok(far(found[i]) >= far(found[i - 1]) - 1e-9, 'nearest first');
+      assert.ok(far(found[i]) >= far(found[i - 1]) * 0.99, 'nearest first');
     step(`stop search by name, nearest first (AC-FR-16.1): ${found.length} for "${word}"`);
   }
 

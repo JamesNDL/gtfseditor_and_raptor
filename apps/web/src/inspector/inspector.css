@@ -196,3 +196,61 @@
 .deleted-note p {
   margin: 0 0 6px;
 }
+
+/* The form "Duplicate line" opens: the new line's name and how much later its trips run. */
+.duplicate-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--surface-2);
+  border-radius: 10px;
+}
+
+.duplicate-line label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.duplicate-line .day-select {
+  width: 100%;
+  color: var(--text);
+}
+
+.duplicate-line p,
+.duplicate-line .actions {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Renaming a line the scenario made. */
+.line-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A stop pattern while editing: the row opens it in Change route, with "Delete" beside it. */
+.stop-pattern {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stop-pattern .row {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.stop-pattern-delete {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}

@@ -326,3 +326,22 @@ Rule this work depends on: **an edit changes only rows it made itself**, apart f
 | `apps/web/test/run-access-check.mjs` and `access-*.mjs` (nine files) | `npm run test:access`: the owner's check in a headless browser, on a throwaway stack, with screenshots |
 
 Rule this work depends on: the router never reads the database; the API joins the two routers' answers and stores them.
+
+## Duplicate a line and the fuller Change route (built)
+
+**Status: built** (1 Dec 2026, ticket DL-1, branch `feature/duplicate-line`), checked against the code. BRD `docs/brd/duplicate-line.md`; design `docs/architecture/duplicate-line.md` (decisions D42 to D48); plan `docs/project/duplicate-line-plan.md`.
+
+| Part | Purpose |
+|---|---|
+| `apps/api/src/scenarios/edits/duplicate-line.ts` | `duplicateLine` edits (`editDuplicateLine`): a line copied as a new scenario-owned line, with its stop patterns and trips, at an offset |
+| `apps/api/src/scenarios/edits/delete-pattern.ts` | `deletePattern` edits (`editDeletePattern`): every trip of one stop pattern removed |
+| `apps/api/src/scenarios/edits/reshape/routes.ts` | `GET /api/patterns/:id/stops` and `POST /api/reshape-preview` (moved out of `scenarios/routes.ts`); the preview's `firstStop` |
+| `apps/api/src/scenarios/edits/reshape/apply.ts` | Also `firstStopShift`, the figure behind the trip times choice; `keepStart` on a plan picks `retime`'s anchor |
+| `apps/api/src/scenarios/line-routes.ts` | `PATCH /api/scenarios/:id/routes/:routeId`: rename a line the scenario made (not an edit, D44) |
+| `apps/api/src/scenarios/stop-search.ts` | `GET /api/baselines/:b/stops/search`: stops by name, nearest first |
+| `packages/core/src/edits/stop-list.ts` | `moveItem`, `replaceItem`, used by Change route's list |
+| `packages/core/src/edits/reshape.ts` | `retime` takes `anchor: 'kept' \| 'start'` (tests in `reshape-anchor.test.ts`) |
+| `apps/web/src/editing/reshape/` | `ReshapePanel.tsx` (the frame and options), `use-reshape-preview.ts`, `StopList.tsx` (rows: move, replace, remove, drag), `StopSearch.tsx`, `TripTimes.tsx` |
+| `apps/web/src/editing/builder.ts` | `pickStop` also replaces the row marked in `builder.reshape.replacing` |
+| `apps/web/src/inspector/` | `DuplicateLineForm.tsx`, `StopPatternList.tsx` (rows open Change route; Delete), `LineName.tsx` (rename), mounted by `RoutePanel.tsx` |
+| `apps/api/test/duplicate-line.e2e.mjs` | The fixture e2e for all of the above (run by `npm run test:e2e:fixture`) |

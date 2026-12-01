@@ -33,6 +33,7 @@ async function loadCalls(tx: Sql, tripIds: number[]): Promise<Map<number, OldRow
 const timing = (plan: ReshapePlan) => ({
   dwellSecs: plan.dwellSecs,
   skipPenaltySecs: plan.skipPenaltySecs,
+  anchor: plan.keepStart ? ('start' as const) : ('kept' as const),
 });
 
 /** How much longer (or shorter) a typical trip becomes, in seconds, judged from the middle trip of the day. */
@@ -42,6 +43,25 @@ export async function typicalChange(tx: Sql, plan: ReshapePlan): Promise<number>
   if (old.length !== plan.oldStops.length) return 0;
   const calls = retime(old, plan.keptAt, plan.sections, timing(plan));
   return calls[calls.length - 1].arr - calls[0].dep - (old[old.length - 1].arr - old[0].dep);
+}
+
+/**
+ * When the first stop of the list is not the stop pattern's first stop: the new first stop's name,
+ * and how much later (earlier if negative) the middle trip of the day leaves it than it left the
+ * old one, if trips keep their times at the unchanged stops. If they keep the time they leave the
+ * first stop instead, every later stop moves by the same amount the other way. Null otherwise.
+ */
+export async function firstStopShift(
+  tx: Sql,
+  plan: ReshapePlan,
+): Promise<{ name: string; shiftSecs: number } | null> {
+  if (plan.keptAt[0] === 0) return null;
+  const name = plan.stops[0].name;
+  const id = plan.tripIds[Math.floor(plan.tripIds.length / 2)];
+  const old = (await loadCalls(tx, [id])).get(id) ?? [];
+  if (old.length !== plan.oldStops.length) return { name, shiftSecs: 0 };
+  const calls = retime(old, plan.keptAt, plan.sections, { ...timing(plan), anchor: 'kept' });
+  return { name, shiftSecs: calls[0].dep - old[0].dep };
 }
 
 /** Writes a planned reshape into the scenario: a new path, a new stop pattern, and every trip rebuilt. */

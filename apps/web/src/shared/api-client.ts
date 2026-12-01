@@ -69,6 +69,8 @@ export interface RouteDetail {
   color: string;
   agency: string | null;
   tripCount: number;
+  /** True for a line the scenario made (duplicated or drawn), which can be renamed. */
+  scenarioMade: boolean;
   west: number | null;
   south: number | null;
   east: number | null;

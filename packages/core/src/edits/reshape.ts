@@ -218,12 +218,15 @@ const isPassing = (c: OldCall) => c.pickup === 1 && c.dropOff === 1;
  * The trip still leaves the first stop it shares with the old sequence at the same time, so
  * passengers at stops that did not change see the same timetable where the path allows it:
  * adding stops at the start makes the trip begin earlier, adding them at the end makes it finish later.
+ *
+ * With `anchor: 'start'` the trip instead leaves its new first stop when it left its old one, and
+ * every later stop moves. The two differ only when the first stop is not the old first stop.
  */
 export function retime(
   old: OldCall[],
   keptAt: number[],
   sections: ReshapeSection[],
-  options: { dwellSecs: number; skipPenaltySecs: number },
+  options: { dwellSecs: number; skipPenaltySecs: number; anchor?: 'kept' | 'start' },
 ): NewCall[] {
   const n = keptAt.length;
   const lastOld = old.length - 1;
@@ -262,7 +265,7 @@ export function retime(
 
   const arr = new Array<number>(n).fill(0);
   const dep = new Array<number>(n).fill(0);
-  let anchor = keptAt.findIndex((a) => a >= 0);
+  let anchor = options.anchor === 'start' ? -1 : keptAt.findIndex((a) => a >= 0);
   if (anchor < 0) {
     anchor = 0;
     dep[0] = old[0].dep;
