@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ManageDays } from '../days/ManageDays.tsx';
 import { useStore } from './store.ts';
 
 const fmt = (n: number) => n.toLocaleString('en-AU');
@@ -17,6 +18,7 @@ export function TopBar() {
   const closeTimeline = useStore((s) => s.closeTimeline);
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
+  const [daysOpen, setDaysOpen] = useState(false);
 
   const baseline = baselines.find((b) => b.id === baselineId);
 
@@ -59,6 +61,14 @@ export function TopBar() {
             </option>
           ))}
         </select>
+        <button
+          className="button small-button"
+          onClick={() => setDaysOpen(true)}
+          title="The days that are loaded; bring in another from the latest TfNSW feed or a GTFS zip"
+        >
+          Manage days
+        </button>
+        {daysOpen && <ManageDays onClose={() => setDaysOpen(false)} />}
         <button
           className={`button small-button${timelineOpen ? ' on' : ''}`}
           onClick={() => (timelineOpen ? closeTimeline() : openTimeline())}

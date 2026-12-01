@@ -49,6 +49,8 @@ function envFor(tmp, fakeRouterUrl) {
     PACKS_DIR: path.join(tmp, 'packs'),
     // The suite's export check writes here, not into the checkout's data/exports.
     EXPORTS_DIR: path.join(tmp, 'exports'),
+    // Zips the feed suite uploads go here, not into the checkout's data/feeds.
+    FEED_UPLOADS_DIR: path.join(tmp, 'uploads'),
   };
   // The fake router answers no OSRM-shaped road request, so roads.ts falls back as it does with no
   // road router at all, and the run is the same everywhere.
@@ -248,6 +250,8 @@ try {
     ['route time', 'apps/api/test/route-times.e2e.mjs'],
     ['route path', 'apps/api/test/route-path.e2e.mjs'],
     ['analysis', 'apps/api/test/analysis.e2e.mjs'],
+    // Last: it adds a day to the database, which the suites above do not expect.
+    ['feed', 'apps/api/test/feeds.e2e.mjs'],
   ];
   let anyFailed = false;
   for (const [name, script] of suites) {
