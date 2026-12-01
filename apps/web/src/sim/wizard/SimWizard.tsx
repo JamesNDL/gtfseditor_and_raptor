@@ -368,7 +368,7 @@ function Wizard() {
             <div className="sim-row">
               <select
                 className="day-select grow"
-                value={c.demandId ?? ''}
+                value={chosenDemand?.id ?? ''}
                 onChange={(e) =>
                   choose({ demandId: e.target.value ? Number(e.target.value) : null })
                 }

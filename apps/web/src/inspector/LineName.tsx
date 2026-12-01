@@ -1,8 +1,7 @@
 import { useState } from 'react';
+import { LINE_NAME_LENGTH } from '@gtfs-editor/core';
 import { useStore } from '../app/store.ts';
-import { refreshScenario } from '../scenarios/scenario-client.ts';
-
-const NAME_LENGTH = 40;
+import { changeLine } from './line-change.ts';
 
 /**
  * "Rename" for a line the scenario made (duplicated or drawn). Published lines keep their names,
@@ -27,20 +26,9 @@ export function LineName({ routeId, name }: { routeId: number; name: string }) {
   }
 
   const save = async () => {
-    const res = await fetch(`/api/scenarios/${scenarioId}/routes/${routeId}`, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: text.trim() }),
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { message?: string };
-      setError(body.message ?? 'The name could not be changed');
-      return;
-    }
-    setText(null);
-    setError(null);
-    // The line list, the map's labels and this panel all show the name.
-    await refreshScenario();
+    const problem = await changeLine(scenarioId, routeId, { name: text.trim() });
+    setError(problem);
+    if (!problem) setText(null);
   };
 
   return (
@@ -55,7 +43,7 @@ export function LineName({ routeId, name }: { routeId: number; name: string }) {
       <input
         className="day-select"
         value={text}
-        maxLength={NAME_LENGTH}
+        maxLength={LINE_NAME_LENGTH}
         aria-label="Name of the line"
         autoFocus
         onChange={(e) => setText(e.target.value)}

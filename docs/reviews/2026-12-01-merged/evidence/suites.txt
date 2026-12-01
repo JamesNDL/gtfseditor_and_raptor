@@ -1,0 +1,17 @@
+# 2026-12-01T22:13:11+11:00 commit 1f5ac03
+## npm test
+ Test Files  59 passed (59)
+      Tests  547 passed (547)
+## npm run typecheck
+      4 > tsc --noEmit
+## npm run lint (warnings in files this change added or touched)
+apps/web/src/shared/api-client.ts:226:7: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects s
+apps/web/src/sim/wizard/SimWizard.tsx:184:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effec
+apps/web/src/sim/wizard/SimWizard.tsx:188:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effec
+apps/web/src/sim/wizard/SimWizard.tsx:154:43: warning react-hooks(exhaustive-deps): React Hook useEffect has a missing dependency: 'drawnBox' help: Either include it or r
+apps/web/src/sim/wizard/SimWizard.tsx:159:43: warning react-hooks(exhaustive-deps): React Hook useEffect has missing dependencies: 'bau.area', 'box', and 'set' help: Eith
+apps/web/src/sim/wizard/SimWizard.tsx:166:42: warning react-hooks(exhaustive-deps): React Hook useMemo has missing dependencies: 'bau.area', 'bau.demandSetId', 'bau.setti
+apps/web/src/sim/wizard/SimWizard.tsx:171:6: warning react-hooks(exhaustive-deps): React Hook useMemo has unnecessary dependency: bau.id help: Either include it or remove
+apps/web/src/sim/wizard/SimWizard.tsx:189:27: warning react-hooks(exhaustive-deps): React Hook useEffect has a missing dependency: 'chosenDemand' help: Either include it 
+## npm run format:check
+All matched files use Prettier code style!

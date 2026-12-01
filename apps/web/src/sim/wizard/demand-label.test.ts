@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedOn, demandLabel, deleteWarning } from './demand-label.ts';
+import { addedOn, deletePath, deleteWarning, demandLabel } from './demand-label.ts';
 
 const set = {
   name: 'Made up, 20,000 journeys, Sydney',
@@ -59,5 +59,17 @@ describe('deleteWarning', () => {
     expect(deleteWarning(4)).toBe(
       '4 runs were made from these journeys. They keep their results, but no new run can be made from them. Delete for good?',
     );
+  });
+});
+
+// Review of 1 Dec 2026, finding F5: the server's own check is only set aside when the question
+// asked has already said that runs were made from the set.
+describe('deletePath', () => {
+  it('lets the server refuse when the list knew of no runs', () => {
+    expect(deletePath({ id: 7, runs: 0 })).toBe('/api/demand/7');
+  });
+
+  it('goes ahead when the list has said how many runs there are', () => {
+    expect(deletePath({ id: 7, runs: 2 })).toBe('/api/demand/7?force=true');
   });
 });

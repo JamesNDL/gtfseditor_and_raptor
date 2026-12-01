@@ -959,6 +959,51 @@ try {
     `!document.querySelector('.inspector .reshape-stops li.replacing')`,
     'the replacement to be called off',
   );
+  // Replace the first stop for real: mark it, find another station by name, and pick it. (A station
+  // whose first word a stop on the line shares is passed over: picking the station of the stop in
+  // the row rightly changes nothing.) The row
+  // takes the new stop, the mark comes off, and as the first stop changed the preview offers the
+  // choice of which times trips keep. Nothing is applied: the panel is closed afterwards.
+  await click('.inspector .reshape-stops li:first-child .skip-button', 'Replace');
+  const secondWas = await js(nameAt(1));
+  await click('.inspector .reshape-stops li.replacing .stop-search input');
+  await type('Station');
+  await waitFor(
+    `document.querySelectorAll('.inspector .stop-search-results button').length > 1`,
+    'stations found by name',
+  );
+  const onLine = await js(
+    `[...document.querySelectorAll('.inspector .reshape-stops li .stop-name')].map((n) => n.firstChild.textContent.match(/[A-Za-z]+/)?.[0])`,
+  );
+  const pickedName = await js(`(() => {
+    const onLine = ${JSON.stringify(onLine)};
+    const other = [...document.querySelectorAll('.inspector .stop-search-results button')]
+      .find((b) => !onLine.includes(b.textContent.match(/[A-Za-z]+/)?.[0]));
+    if (!other) return null;
+    other.click();
+    return other.textContent.trim();
+  })()`);
+  assert.ok(pickedName, 'a station that is not on the line was found by name');
+  await waitFor(
+    `!document.querySelector('.inspector .reshape-stops li.replacing') && ${nameAt(0)} !== ${JSON.stringify(firstWas)}`,
+    'the picked stop to take the place of the first',
+  );
+  assert.ok(
+    (await js(nameAt(0))).startsWith(pickedName.split(' ')[0]),
+    `the first row now holds ${pickedName}`,
+  );
+  assert.equal(await js(nameAt(1)), secondWas, 'the row below is as it was');
+  assert.equal(
+    await js(`document.querySelectorAll('.inspector .reshape-stops li').length`),
+    onLine.length,
+    'no row was added or lost',
+  );
+  await waitFor(
+    `/1 stop added, 1 removed/.test(document.querySelector('.reshape-preview')?.textContent ?? '') && !!document.querySelector('.inspector .trip-times')`,
+    'the preview of the replacement, with the choice of trip times',
+    30000,
+  );
+  await shot('replaced-first-stop');
   await click('.inspector .icon-button');
   await waitFor(
     `document.querySelector('.inspector .badge')?.textContent === 'UI1 copy'`,

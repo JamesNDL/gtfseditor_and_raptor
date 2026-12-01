@@ -1,6 +1,5 @@
 // deletePattern edits: every trip of one stop pattern taken out of the scenario. A stop pattern
 // with no trips is left out of every list, so nothing else needs to change.
-import type { Sql } from '@gtfs-editor/gtfs/db';
 import { removeTrips, visible, type Scenario, type Tx } from '../engine.ts';
 import { fail } from '../../http.ts';
 
@@ -28,7 +27,7 @@ export async function editDeletePattern(
   if (!pattern) throw fail(404, 'Stop pattern not found');
   const trips = await tx`
     select t.id from trips t
-    where t.pattern_id = ${patternId} and ${visible(tx as unknown as Sql, 't', sc)}`;
+    where t.pattern_id = ${patternId} and ${visible(tx, 't', sc)}`;
   if (!trips.length) throw fail(400, 'No trips use that stop pattern any more');
   await removeTrips(
     tx,

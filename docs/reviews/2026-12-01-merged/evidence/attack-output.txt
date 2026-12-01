@@ -1,0 +1,84 @@
+# 2026-12-01T11:11:27.407Z day 1 (Tuesday 17 Nov 2026); line BRKL id 4136, 15 trips
+## duplicateLine: bad input
+PR-T-001 | name empty | 400 | "Give the new line a name"
+PR-T-002 | name spaces | 400 | "Give the new line a name"
+PR-T-003 | name missing | 400 | "Give the new line a name"
+PR-T-004 | name a number | 200 | {"seq":1,"summary":"Duplicated BRKL as 12345: 15 trips on 4 stop patterns, at the same times; 2 new vehicles","idMap":{},"routeId":31503}
+PR-T-005 | offset 1.5 | 400 | "Give an offset in whole minutes, from 120 earlier to 120 later"
+PR-T-006 | offset 121 | 400 | "Give an offset in whole minutes, from 120 earlier to 120 later"
+PR-T-007 | offset -121 | 400 | "Give an offset in whole minutes, from 120 earlier to 120 later"
+PR-T-008 | offset "abc" | 400 | "Give an offset in whole minutes, from 120 earlier to 120 later"
+PR-T-009 | offset null | 200 | {"seq":2,"summary":"Duplicated BRKL as x: 15 trips on 4 stop patterns, at the same times; 2 new vehicles","idMap":{},"routeId":31504}
+PR-T-010 | offset "5" (string) | 200 | {"seq":3,"summary":"Duplicated BRKL as x: 15 trips on 4 stop patterns, 5 min later; 2 new vehicles","idMap":{},"routeId":31505}
+PR-T-011 | offset missing | 200 | {"seq":4,"summary":"Duplicated BRKL as x: 15 trips on 4 stop patterns, at the same times; 2 new vehicles","idMap":{},"routeId":31506}
+PR-T-012 | routeId unknown | 404 | "Line not found"
+PR-T-013 | routeId "abc" | 500 | "invalid input syntax for type bigint: \"NaN\""
+PR-T-014 | routeId -1 | 404 | "Line not found"
+   head of scenario after the refusals (want 0 unless one above was let through): 4
+## duplicateLine: odd but allowed input
+PR-T-015 | name with HTML and quotes | 200 | "Duplicated BRKL as <img src=x onerror=alert(1)>'\";--: 15 trips on 4 stop patterns, at the same times; 2 new vehicles"
+PR-T-016 | name of 200 letters | 200 | 123
+PR-T-017 | name in unicode | 200 | "Duplicated BRKL as Ligne 🚌 東京 é: 15 trips on 4 stop patterns, at the same times; 2 new vehicles"
+PR-T-018 | a plain copy | 200 | {"routeId":31510,"summary":"Duplicated BRKL as COPY1: 15 trips on 4 stop patterns, at the same times; 2 new vehicles"}
+PR-T-019 | the same copy again | 200 | {"routeId":31511,"summary":"Duplicated BRKL as COPY1: 15 trips on 4 stop patterns, at the same times; 2 new vehicles"}
+   copy: 15 trips, 4 patterns, scenarioMade true; original still 15 trips, 4 patterns
+   long name stored as 40 letters
+PR-T-020 | a copy of a copy | 200 | "Duplicated COPY1 as COPY-OF-COPY: 15 trips on 4 stop patterns, at the same times; 2 new vehicles"
+PR-T-021 | another scenario copies this scenario's copy | 404 | "Line not found"
+PR-T-022 | the copy seen with no scenario | 200 | {"tripCount":0}
+PR-T-023 | the copy seen from the other scenario | 200 | {"tripCount":0}
+## rename and recolour
+PR-T-024 | other scenario renames this scenario's copy | 400 | "Only a line this scenario made can be renamed or recoloured"
+PR-T-025 | other scenario recolours this scenario's copy | 400 | "Only a line this scenario made can be renamed or recoloured"
+PR-T-026 | published line renamed | 400 | "Only a line this scenario made can be renamed or recoloured"
+PR-T-027 | name null | 400 | "Give the line a name"
+PR-T-028 | name an object | 200 | {"id":31510,"shortName":"[object Object]","color":"5AB031"}
+PR-T-029 | name with HTML | 200 | "<b>x</b>"
+PR-T-030 | colour "red" | 400 | "A colour is six hex digits, like #1F9BD7"
+PR-T-031 | colour #fff | 400 | "A colour is six hex digits, like #1F9BD7"
+PR-T-032 | colour with SQL | 400 | "A colour is six hex digits, like #1F9BD7"
+PR-T-033 | colour a number | 400 | "A colour is six hex digits, like #1F9BD7"
+PR-T-034 | colour null | 400 | "A colour is six hex digits, like #1F9BD7"
+PR-T-035 | no body | 400 | "Give a name or a colour to change"
+PR-T-036 | routeId "abc" | 400 | "Expected a whole number"
+PR-T-037 | scenario unknown | 400 | "Only a line this scenario made can be renamed or recoloured"
+PR-T-038 | colour #12ab9F | 200 | "12AB9F"
+   after undo then redo of the last edit, the copy is {"shortName":"<b>x</b>","color":"12AB9F"} (head 10)
+## deletePattern
+PR-T-039 | pattern unknown | 404 | "Stop pattern not found"
+PR-T-040 | pattern "abc" | 500 | "invalid input syntax for type bigint: \"NaN\""
+PR-T-041 | pattern missing | 500 | "invalid input syntax for type bigint: \"NaN\""
+PR-T-042 | other scenario deletes this scenario's copy's pattern | 400 | "No trips use that stop pattern any more"
+PR-T-043 | the copy's pattern 40613 (1 trips) | 200 | "Deleted the Dangar Island Wharf → Brooklyn Wharf stop pattern of <b>x</b>: 1 trip"
+PR-T-044 | the same pattern again | 400 | "No trips use that stop pattern any more"
+   copy trips 15 -> 14 -> after undo 15; original 15 (was 15); published line with no scenario 15
+PR-T-045 | a published line's pattern 7565 (5 trips) | 200 | "Deleted the Brooklyn Wharf → Brooklyn Wharf stop pattern of BRKL: 5 trips"
+   published line in the scenario now 10 trips; with no scenario 15; in the other scenario 15
+## stop search
+PR-T-046 | one letter | 200 | "0 stops; first -"
+PR-T-047 | no q | 200 | "0 stops; first -"
+PR-T-048 | q = %% | 200 | "0 stops; first -"
+PR-T-049 | q = __ | 200 | "0 stops; first -"
+PR-T-050 | q = '; drop table stops;-- | 200 | "0 stops; first -"
+PR-T-051 | q of 5,000 letters | 200 | "0 stops; first -"
+PR-T-052 | near missing | 200 | "20 stops; first 41 Central Coast Hwy"
+PR-T-053 | near "abc" | 200 | "20 stops; first 41 Central Coast Hwy"
+PR-T-054 | near out of range | 200 | "20 stops; first Central Av Before Princes Hwy"
+PR-T-055 | mode unknown | 200 | "0 stops; first -"
+PR-T-056 | mode missing | 200 | "20 stops; first Central Station, Railway Square, Stand J"
+PR-T-057 | central, bus | 200 | "20 stops; first Central Station, Railway Square, Stand J"
+PR-T-058 | central, train | 200 | "1 stops; first Central Station"
+PR-T-059 | scenario unknown | 404 | "Scenario not found"
+PR-T-060 | day unknown | 200 | "0 stops; first -"
+## sets of journeys
+PR-T-061 | rename: id "abc" | 400 | "id must be a whole number"
+PR-T-062 | rename: id -1 | 400 | "id must be a whole number"
+PR-T-063 | rename: id 1.5 | 400 | "id must be a whole number"
+PR-T-064 | rename: unknown id | 404 | "Demand set not found"
+PR-T-065 | rename: no body | 400 | "Give the set of journeys a name"
+PR-T-066 | rename: body not JSON | 400 | "Body is not valid JSON but content-type is set to 'application/json'"
+PR-T-067 | delete: unknown id | 404 | "Demand set not found"
+PR-T-068 | delete: id "abc" | 400 | "id must be a whole number"
+cleanup: scenario 177 deleted: 200
+cleanup: scenario 178 deleted: 200
+sets of journeys now: 6

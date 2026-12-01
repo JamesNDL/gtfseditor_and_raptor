@@ -1,5 +1,5 @@
 // Picking stops on the map, for a new line being drawn or an existing one being reshaped.
-import { distanceM, replaceItem } from '@gtfs-editor/core';
+import { distanceM, isPicked, replaceStop } from '@gtfs-editor/core';
 import { getJson } from '../shared/api-client.ts';
 import { applyEdit } from '../scenarios/scenario-client.ts';
 import { useStore, type BuilderStop } from '../app/store.ts';
@@ -17,7 +17,7 @@ export const isRoadMode = (modeId: string) => ROAD_MODES.includes(modeId);
 
 /** Where on the line a stop already is: by its own id, or by its station when a station was clicked. */
 const positionOf = (stops: BuilderStop[], stop: MapStop) =>
-  stops.findIndex((s) => s.id === stop.id || (stop.isStation && s.parentId === stop.id));
+  stops.findIndex((s) => isPicked(s, stop));
 
 /** The place in the list where a stop adds the least extra distance. */
 function bestFit(stops: BuilderStop[], stop: MapStop): number {
@@ -69,23 +69,20 @@ export function pickStop(stop: MapStop) {
       set({ builder: { ...builder, stops: [...builder.stops, picked] } });
     return;
   }
-  // A stop taken off earlier and picked again goes back as itself (its own platform), not as a new stop.
-  const original = builder.reshape.original.find(
-    (s) => s.id === stop.id || (stop.isStation && s.parentId === stop.id),
-  );
   // A row is marked to be replaced: the picked stop takes its place, and the mark comes off.
   const marked = builder.reshape.replacing;
   if (marked !== null) {
-    const same = positionOf([builder.stops[marked]], stop) === 0;
     set({
       builder: {
         ...builder,
-        stops: same ? builder.stops : replaceItem(builder.stops, marked, original ?? picked),
+        stops: replaceStop(builder.stops, marked, stop, builder.reshape.original, picked),
         reshape: { ...builder.reshape, replacing: null },
       },
     });
     return;
   }
+  // A stop taken off earlier and picked again goes back as itself (its own platform), not as a new stop.
+  const original = builder.reshape.original.find((s) => isPicked(s, stop));
   // Otherwise a stop already on the line comes off; any other stop goes on.
   const at = positionOf(builder.stops, stop);
   if (at >= 0) {

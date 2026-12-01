@@ -1,0 +1,23 @@
+# 2026-12-01T22:14:44+11:00 break the code in place, run its tests, put it back
+## 1. reshape.ts: the 'start' anchor ignored
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  packages/core/src/edits/reshape-anchor.test.ts > retime: which times a trip keeps > keeps the time the trip leaves the first stop when asked to
+ FAIL  packages/core/src/edits/reshape-anchor.test.ts > retime: which times a trip keeps > a stop added before the first: the new first stop leaves when the old one did
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 57 passed (59)
+## 2. line-colour.ts: text colour always white
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  packages/core/src/edits/line-colour.test.ts > textColourOn > puts black on a light colour and white on a dark one
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+## 3. stop-list.ts: moveItem off by one
+10:  const [item] = out.splice(from, 1);
+11:  out.splice(to, 0, item);
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  packages/core/src/edits/stop-list.test.ts > moveItem > moves an item down the list
+ FAIL  packages/core/src/edits/stop-list.test.ts > moveItem > moves an item up the list
+ FAIL  packages/core/src/edits/stop-list.test.ts > moveItem > moves an item one place, as the up and down buttons do
+## files put back:
+0

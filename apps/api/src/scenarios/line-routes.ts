@@ -1,10 +1,9 @@
-// Changes to a line a scenario made that are not edits: its name (decision D44) and its colour.
+// Changes to a line a scenario made that are not edits: its name (decision D44) and its colour
+// (decision D49).
 import type { FastifyInstance } from 'fastify';
-import { lineColour, textColourOn } from '@gtfs-editor/core';
+import { LINE_NAME_LENGTH, lineColour, nameOf, textColourOn } from '@gtfs-editor/core';
 import type { Sql } from '@gtfs-editor/gtfs/db';
 import { fail, int } from '../http.ts';
-
-const NAME_LENGTH = 40;
 
 export function lineRoutes(app: FastifyInstance, sql: Sql) {
   /**
@@ -17,9 +16,7 @@ export function lineRoutes(app: FastifyInstance, sql: Sql) {
     const body = (req.body ?? {}) as { name?: unknown; color?: unknown };
     const change: { short_name?: string; color?: string; text_color?: string } = {};
     if (body.name !== undefined) {
-      const name = String(body.name ?? '')
-        .trim()
-        .slice(0, NAME_LENGTH);
+      const name = nameOf(body.name, LINE_NAME_LENGTH);
       if (!name) throw fail(400, 'Give the line a name');
       change.short_name = name;
     }

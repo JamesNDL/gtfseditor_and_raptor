@@ -1,0 +1,41 @@
+# 2026-12-01T22:16:54+11:00 spot checks of the code read's findings, commit 1f5ac03
+20:             (r.scenario_id is not null) as "scenarioMade",
+apps/api/src/scenarios/edits/delete-line.ts:17:    await tx`select t.id from trips t where t.route_id = ${routeId} and ${visible(tx as unknown as Sql, 't', sc)}`;
+apps/api/src/scenarios/edits/delete-pattern.ts:31:    where t.pattern_id = ${patternId} and ${visible(tx as unknown as Sql, 't', sc)}`;
+apps/api/src/scenarios/edits/duplicate-line.ts:46:    where t.route_id = ${routeId} and ${visible(tx as unknown as Sql, 't', sc)}`;
+45:export type Tx = Sql;
+136:                  onClick={() => void change('DELETE', `/api/demand/${d.id}?force=true`)}
+apps/api/src/scenarios/edits/duplicate-line.ts:30:  const name = String(body.name ?? '')
+apps/api/src/scenarios/line-routes.ts:20:      const name = String(body.name ?? '')
+apps/api/src/scenarios/routes.ts:67:    const name = String((req.body as { name?: unknown })?.name ?? '')
+47:        : sql`(${mode} = any(${sql(alias)}.mode_ids) or ${sql(alias)}.scenario_id is not null)`;
+23:    <ul className={`rows stop-patterns${editing ? ' clickable' : ''}`}>
+28:            <div className="grow">
+39:            <li key={p.id} className="row">
+47:              className="row"
+0
+73:        .catch(() => {});
+319:    assert.equal(typeof p.body.firstStop.shiftSecs, 'number');
+0
+apps/api/src/scenarios/edits/duplicate-line.ts:17:const NAME_LENGTH = 40;
+apps/api/src/scenarios/edits/duplicate-line.ts:18:const MOST_OFFSET_MINS = 120;
+apps/api/src/scenarios/line-routes.ts:7:const NAME_LENGTH = 40;
+apps/api/src/sim/demand-rename.ts:6:const NAME_LENGTH = 120;
+apps/web/src/inspector/DuplicateLineForm.tsx:5:const NAME_LENGTH = 40;
+apps/web/src/inspector/DuplicateLineForm.tsx:6:const MOST_OFFSET_MINS = 120;
+apps/web/src/inspector/LineName.tsx:5:const NAME_LENGTH = 40;
+apps/web/src/sim/wizard/JourneySets.tsx:6:const NAME_LENGTH = 120;
+import type { ReshapeDeps } from './reshape/types.ts';
+
+// What closures, new lines and the preview routes use from reshaping.
+export { ROAD_MODES };
+export { applyReshape, typicalChange } from './reshape/apply.ts';
+export { describeChange, describeNewStretches, describeStops } from './reshape/describe.ts';
+export { planOtherWay } from './reshape/other-way.ts';
+export { planReshape } from './reshape/plan.ts';
+export { acrossTheRoad } from './reshape/stops.ts';
+export type { ReshapeDeps, ReshapePlan } from './reshape/types.ts';
+typicalChange imported from edits/reshape.ts by: 
+describeNewStretches imported from edits/reshape.ts by: 
+describeStops imported from edits/reshape.ts by: 
+planOtherWay imported from edits/reshape.ts by: 

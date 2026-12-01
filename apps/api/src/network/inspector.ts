@@ -17,7 +17,7 @@ export function registerInspectorRoutes(app: FastifyInstance, sql: Sql) {
       select r.id, r.baseline_id as "baselineId", r.gtfs_id as "gtfsId", r.short_name as "shortName",
              r.long_name as "longName", r.description, r.mode_id as "modeId", m.name as "modeName",
              coalesce(r.color, m.color) as color, r.agency_name as agency, r.trip_count as "tripCount",
-             (r.scenario_id is not null) as "scenarioMade",
+             coalesce(r.scenario_id = ${sc?.id ?? null}::int, false) as "scenarioMade",
              ST_XMin(e.box) as west, ST_YMin(e.box) as south, ST_XMax(e.box) as east, ST_YMax(e.box) as north
       from routes r join modes m on m.id = r.mode_id
       left join lateral (

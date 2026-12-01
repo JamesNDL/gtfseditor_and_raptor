@@ -324,6 +324,8 @@ Decisions D42 to D48 come from BRD `duplicate-line` 1.0 (1 Dec 2026). The owner 
 | D46 | 1 Dec 2026 | "Change the other direction to match" starts off in the web tool; the API still treats a missing `bothWays` as on | Web only; also the API's default | Closures, tests and old requests behave as before |
 | D47 | 1 Dec 2026 | Stop search is `GET /api/baselines/:b/stops/search` with a plain name match, nearest first, at most 20 | A new route with `ilike`; a search index; the map tiles | Quick enough for one day's stops; no migration |
 | D48 | 1 Dec 2026 | Moving and replacing stops are pure list functions in `packages/core/src/edits/stop-list.ts`; rows are dragged with native drag and drop, with buttons for the keyboard | Pure functions and native drag and drop; a library | No new dependency |
+| D49 | 1 Dec 2026 | Recolouring a line follows D44: a plain change through the same route (`color` beside `name`), only for lines the open scenario made, with the text colour set to black or white to suit | The same route; an edit, so that published lines could be recoloured too | Asked for by the owner for duplicated lines; one rule for name and colour; published lines keep the feed's colours |
+| D50 | 1 Dec 2026 | Stop search matches a stop the scenario added by its mode, as it does a published stop. Replaces the rule in the design (2.5) that any stop the scenario added is offered to a road line | By mode for all stops; every added stop offered | Found by the peer review of 1 Dec (F10) and agreed by the owner: added stops carry the mode they were added for, so the wider rule only offered train platforms to bus lines |
 
 ## 11. Issues and discrepancies
 
@@ -405,6 +407,7 @@ Open questions: the 16 router-plan questions (each has a default), and the delet
 | 26 Nov 2026 | Added D40 (arrive-by analyses in the API and web app: `timeMode` in the settings, the early wait column) | BRD `access-analysis` v1.1 FR-21 (branch `feature/aa-arrive-by-app`) |
 | 26 Nov 2026 | Added D41 (the setup lists only the saved places near the map) | BRD `access-analysis` v1.2 FR-4, FR-5 (branch `feature/aa-nearby-places`) |
 | 1 Dec 2026 | Added D42 to D48 (duplicate a line, delete a stop pattern, rename a line, the trip times choice, stop search, moving and replacing stops in Change route) | BRD `duplicate-line` 1.0 |
+| 1 Dec 2026 | Added D49 (recolour a line) and D50 (stop search by mode for added stops) | The owner's request to recolour a duplicated line; peer review `docs/reviews/2026-12-01-merged-review.md` |
 
 ## 14. Project structure and coding standards
 

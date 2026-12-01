@@ -1,0 +1,12 @@
+1f5ac03 22:04 Merge pull request #18 from JamesNDL/feature/recolour-line
+df7b566 22:03 Recolour a line the scenario made from its panel
+e8ec781 22:03 Add failing tests for recolouring a line the scenario made
+3d65499 21:22 Merge pull request #16 from JamesNDL/feature/duplicate-line
+58572d2 20:07 Merge pull request #17 from JamesNDL/feature/manage-journey-sets
+56ad01e 19:47 Rename and delete sets of journeys from the Simulate wizard
+4f62a1c 19:47 Add failing tests for renaming and deleting sets of journeys
+dc95fdc 19:36 Give the Duplicate line form and the stop search their own row
+5362906 14:20 Record what DL-1 built and what is left for the owner's check
+34043e1 14:20 Duplicate a line; open and delete stop patterns; move and replace stops in Change route
+7b7e146 13:57 Add failing tests for duplicating a line and the fuller Change route
+db2d1e4 13:55 Add the BRD, design and ticket for duplicating a line

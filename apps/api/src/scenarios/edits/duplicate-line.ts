@@ -1,6 +1,6 @@
 // duplicateLine edits: a whole line copied as a separate new line of the scenario, with every stop
 // pattern and every trip, each trip an offset earlier or later. The original is not touched.
-import type { Sql } from '@gtfs-editor/gtfs/db';
+import { LINE_NAME_LENGTH, MOST_OFFSET_MINS, nameOf, offsetMinsOf } from '@gtfs-editor/core';
 import { platformNote, settlePlatforms } from '../platforms.ts';
 import { assignVehicles } from '../vehicles.ts';
 import { fleetNote } from '../wording.ts';
@@ -14,9 +14,6 @@ export interface DuplicateLineBody {
   offsetMins?: number;
 }
 
-const NAME_LENGTH = 40;
-const MOST_OFFSET_MINS = 120;
-
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Copies a line, its stop patterns and its trips as a new line owned by the scenario. One undoable edit. */
@@ -27,13 +24,14 @@ export async function editDuplicateLine(
   body: DuplicateLineBody,
 ) {
   const routeId = Number(body.routeId);
-  const name = String(body.name ?? '')
-    .trim()
-    .slice(0, NAME_LENGTH);
+  const name = nameOf(body.name, LINE_NAME_LENGTH);
   if (!name) throw fail(400, 'Give the new line a name');
-  const offsetMins = Number(body.offsetMins ?? 0);
-  if (!Number.isInteger(offsetMins) || Math.abs(offsetMins) > MOST_OFFSET_MINS)
-    throw fail(400, 'Give an offset in whole minutes, from 120 earlier to 120 later');
+  const offsetMins = offsetMinsOf(body.offsetMins);
+  if (offsetMins === null)
+    throw fail(
+      400,
+      `Give an offset in whole minutes, from ${MOST_OFFSET_MINS} earlier to ${MOST_OFFSET_MINS} later`,
+    );
   const delta = offsetMins * 60;
 
   const [original] = await tx`
@@ -43,7 +41,7 @@ export async function editDuplicateLine(
   if (!original) throw fail(404, 'Line not found');
   const trips = await tx`
     select t.id, t.pattern_id, t.start_secs from trips t
-    where t.route_id = ${routeId} and ${visible(tx as unknown as Sql, 't', sc)}`;
+    where t.route_id = ${routeId} and ${visible(tx, 't', sc)}`;
   if (!trips.length) throw fail(400, 'That line has no trips to copy');
   if (Math.min(...trips.map((t) => t.start_secs as number)) + delta < 0)
     throw fail(400, 'The earliest trip would start before the day does');

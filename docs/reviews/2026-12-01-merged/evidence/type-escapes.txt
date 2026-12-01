@@ -1,0 +1,9 @@
+49:+    where t.pattern_id = ${patternId} and ${visible(tx as unknown as Sql, 't', sc)}`;
+50:+  if (!trips.length) throw fail(400, 'No trips use that stop pattern any more');
+113:+    where t.route_id = ${routeId} and ${visible(tx as unknown as Sql, 't', sc)}`;
+134:+    from patterns where id = any(${patternIds})`;
+148:+    where t.id = any(${copies})`;
+154:+    where n.id = any(${copies}) and o.id = n.cloned_from
+563:+        : sql`(${mode} = any(${sql(alias)}.mode_ids) or ${sql(alias)}.scenario_id is not null)`;
+1126:+  // Otherwise a stop already on the line comes off; any other stop goes on.
+1448:+                ...JSON.parse(request!),
