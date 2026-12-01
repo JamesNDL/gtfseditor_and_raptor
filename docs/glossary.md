@@ -51,6 +51,12 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *Business rules*: each sample point is one of six kinds, named in the UI as **Better** (the access ratio fell), **Worse** (it rose), **About the same** (it changed by 0.05 or less), **Gained service** (no public transport journey before, one now), **Lost service** (one before, none now) and **No service in either** (no journey, or no road, in either analysis). A zone redrawn between the two runs is a different zone, and they cannot be compared. An arrive-by and a depart-at analysis can be compared, and the comparison says so ("One is arrive by 08:00, the other depart 08:00.").
 - *Related*: Access analysis, Access ratio, No service.
 
+**Change route** (BRD `duplicate-line`; re-arranging and replacing are proposed): the tool that changes the stops of one stop pattern: add a stop, take one off, move one to another place in the list, or replace one with another. Every trip of the stop pattern is rebuilt over the new list.
+- *Also known as*: reshape (in code). "Change the route" is the tool's heading.
+- *In code*: edit kind `reshape`, `apps/api/src/scenarios/edits/reshape.ts`; `apps/web/src/editing/reshape/`; pure logic in `packages/core/src/edits/reshape.ts`.
+- *Business rules*: it changes one stop pattern, and the other direction only when asked. Stretches between stops that did not change keep their path and each trip's own times; new stretches get a path and a run time. Each trip keeps its times at the first stop that has not changed; when the first stop itself changes, the owner chooses between that and keeping the time trips leave the first stop (proposed). A stop that moves counts as one removed and one added.
+- *Related*: Stop pattern, Run time, Stop across the road.
+
 **Clash**: something a scenario has made that cannot happen in real life, such as two trains at one platform at once or a vehicle starting its next trip before it has arrived. A clash is shown with a suggested fix; it never blocks an edit or an export.
 - *Also known as*: conflict (in code).
 - *In code*: the clash rules in `apps/api/src/scenarios/clashes.ts`.
@@ -67,6 +73,12 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *In code*: `routedAround` in `apps/api/src/routing/roads.ts`.
 - *Business rules*: stops inside the closed area are no longer called at. The extra time is the trip's own time scaled by the extra length, or the mode's typical speed beyond three times the length.
 - *Related*: Closure, Run time.
+
+**Duplicate line** (proposed, BRD `duplicate-line`): to copy a whole line, with every stop pattern and every trip, as a separate new line in the scenario. The original is not changed.
+- *Do not confuse with*: "Duplicate" on a trip, which copies one trip at another time (edit kind `duplicate`).
+- *In code*: edit kind `duplicateLine` (decision D42).
+- *Business rules*: it asks for a name (the original's with " copy") and an offset in whole minutes, from 120 earlier to 120 later, applied to every trip. Copied trips get vehicles of their own. A duplicated line can be renamed; renaming is not an edit and is not undone by undo (D44).
+- *Related*: Line, Stop pattern, Edit.
 
 **Dwell**: the time a vehicle spends at a stop, from arriving to leaving.
 - *Also known as*: stop time (in UI text). Do not confuse with GTFS `stop_times`, which is a *Call*.
@@ -184,7 +196,8 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 **Stop pattern**: one ordered list of stops that some of a line's trips run. A line with branches or short workings has several.
 - *Also known as*: pattern (in code).
 - *In code*: `patterns` table.
-- *Related*: Line, Trip.
+- *Business rules*: a stop pattern with no trips left in a scenario is not listed. Proposed (BRD `duplicate-line`): it is opened in Change route from the line panel's "Stop patterns" tab, and can be deleted there, which takes its trips out of the scenario (edit kind `deletePattern`).
+- *Related*: Line, Trip, Change route.
 
 **Traffic factor** (BRD `access-analysis`, built 26 Nov 2026): the number a free-flow driving time is multiplied by to allow for traffic, set for each part of the day. Starting values: 1.0 before 06:30 and after 19:00, 1.4 in the morning and evening peaks, 1.2 in the middle of the day.
 - *In code*: `trafficFactors` in `AnalysisSettings` (`packages/core/src/analysis/defaults.ts`); `trafficFactorAt` in `ratio.ts` picks the one for the departure time.
