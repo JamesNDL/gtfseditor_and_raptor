@@ -24,6 +24,7 @@ import { editSetVehicle } from './set-vehicle.ts';
 import { editSetVehicleType } from './set-vehicle-type.ts';
 import { editShift } from './shift.ts';
 import { editSkipStop } from './skip-stop.ts';
+import { asBadRequest } from '../../http.ts';
 
 const EDIT_KINDS = {
   shift: editShift,
@@ -72,11 +73,17 @@ const editFunctions: EditFunctions = EDIT_KINDS;
 /** Whether the editor sent a kind there is a function for. */
 export const isEditKind = (kind: string): kind is EditKind => Object.hasOwn(EDIT_KINDS, kind);
 
-/** Applies one edit of the given kind inside the edit's transaction. */
+/**
+ * Applies one edit of the given kind inside the edit's transaction. The bodies are not checked
+ * before they get here, so an id that is not a number is caught as the database refuses it.
+ */
 export const runEdit = <K extends EditKind>(
   kind: K,
   tx: Tx,
   sc: Scenario,
   seq: number,
   body: EditBodies[K],
-): Promise<EditResult> => editFunctions[kind](tx, sc, seq, body);
+): Promise<EditResult> =>
+  editFunctions[kind](tx, sc, seq, body).catch((err: unknown) => {
+    throw asBadRequest(err);
+  });

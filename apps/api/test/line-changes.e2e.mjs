@@ -110,6 +110,21 @@ try {
   assert.deepEqual(counts((await get(`/api/routes/${copyId}${q}`)).patterns), counts(was.patterns));
   step(`delete a stop pattern, and undo (AC-FR-11.1, AC-FR-11.2): ${del.body.summary}`);
 
+  // ---- An id that is not a number is refused in plain words, whatever the edit ----
+  for (const body of [
+    { kind: 'deletePattern', patternId: 'abc' },
+    { kind: 'deletePattern' },
+    { kind: 'duplicateLine', routeId: 'abc', name: 'X', offsetMins: 0 },
+    { kind: 'deleteLine', routeId: 'abc' },
+    { kind: 'reshape', patternId: 'abc', stopIds: [1, 2] },
+  ]) {
+    const refused = await edit(body);
+    assert.equal(refused.status, 400, `${JSON.stringify(body)}: ${JSON.stringify(refused.body)}`);
+    assert.doesNotMatch(refused.body.message, /bigint|syntax|NaN/, "not in the database's words");
+  }
+  assert.deepEqual(counts((await get(`/api/routes/${copyId}${q}`)).patterns), counts(was.patterns));
+  step('an id that is not a number is refused in plain words');
+
   console.log('\nAll line change checks passed.');
 } finally {
   await sc.remove();

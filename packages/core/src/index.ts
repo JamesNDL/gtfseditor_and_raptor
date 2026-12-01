@@ -4,6 +4,7 @@ export * from './pack.ts';
 export * from './waits.ts';
 export * from './time.ts';
 export * from './edits/reshape.ts';
+export * from './edits/path-geometry.ts';
 export * from './edits/edit-input.ts';
 export * from './edits/line-colour.ts';
 export * from './edits/shared-path.ts';

@@ -12,5 +12,15 @@ export const int = (value: unknown): number => {
   return n;
 };
 
+/**
+ * The database refused a value as a number (its code 22P02), which is what an id that is not a
+ * number comes to once it reaches a query: answered as a 400 in plain words, not a 500 in the
+ * database's. Every other error is handed back as it is.
+ */
+export const asBadRequest = (err: unknown): unknown =>
+  err instanceof Error && (err as { code?: unknown }).code === '22P02'
+    ? fail(400, 'That change names something by an id that is not a whole number')
+    : err;
+
 export const notFound = (what: string) =>
   Object.assign(new Error(`${what} not found`), { statusCode: 404 });

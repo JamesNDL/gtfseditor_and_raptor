@@ -2,7 +2,8 @@
 import { distanceM, isPicked, replaceStop } from '@gtfs-editor/core';
 import { getJson } from '../shared/api-client.ts';
 import { applyEdit } from '../scenarios/scenario-client.ts';
-import { useStore, type BuilderStop } from '../app/store.ts';
+import { useStore } from '../app/store.ts';
+import type { BuilderStop } from '../app/store-types.ts';
 
 export interface MapStop {
   id: number;

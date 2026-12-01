@@ -28,7 +28,13 @@ export function JourneySets({
       setRenaming(null);
       setDeleting(null);
     } catch (err) {
-      setError((err as Error).message);
+      // The server's refusal ends with advice for someone calling the API; here it is one more press.
+      setError(
+        (err as Error).message.replace(
+          / Add \?force=true.*$/,
+          ' Press "Delete" again to go ahead.',
+        ),
+      );
     }
     // Read again either way: after a refusal the list may be what was out of date.
     await onChanged().catch(() => {});

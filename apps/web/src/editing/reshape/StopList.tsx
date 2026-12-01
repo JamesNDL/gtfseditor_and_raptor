@@ -1,6 +1,6 @@
 import { moveItem } from '@gtfs-editor/core';
 import { useEffect, useState } from 'react';
-import type { BuilderStop } from '../../app/store.ts';
+import type { BuilderStop } from '../../app/store-types.ts';
 import { shortStop, Tag } from '../../shared/ui/parts.tsx';
 import { pickStop } from '../builder.ts';
 import { StopSearch } from './StopSearch.tsx';

@@ -1,0 +1,15 @@
+# 2026-12-01T12:23:42.446Z throwaway sets 52 (with run 107) and 53
+## 1. A set the list knows has a run: the question says so, and it is deleted
+row: 12 journeys · made up 1 Dec 2026, 23:23 by check · 1 run
+asked: 1 run was made from these journeys. It keeps its results, but no new run can be made from them. Delete for good?
+set row left in the database: 0
+the run is kept, with its set: none
+## 2. A set that gets a run after the list was read: the server refuses, and the list catches up
+row before: 12 journeys · made up 1 Dec 2026, 23:23 by check · no runs
+asked: Delete these journeys for good?
+refused: 1 run uses these journeys (zz throwaway run). The runs keep their results, but no new BAU run can be made from them. Add ?force=true to remove the set anyway.
+row after: 12 journeys · made up 1 Dec 2026, 23:23 by check · 1 run
+set still in the database: 1
+asked again: 1 run was made from these journeys. It keeps its results, but no new run can be made from them. Delete for good?
+set row left in the database: 0
+cleanup: throwaway sets left 0 | throwaway runs left 0 | sets in all 6
