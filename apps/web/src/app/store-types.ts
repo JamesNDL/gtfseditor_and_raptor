@@ -1,6 +1,8 @@
 // The shapes of what the app store holds that have a name of their own: what is selected, the
 // timeline, and a line, a reshape or a closure being set up on the map.
 
+import type { ViaPoint } from '@gtfs-editor/core';
+
 export type Selection =
   | { kind: 'route'; id: number }
   | { kind: 'trip'; id: number }
@@ -45,6 +47,13 @@ export interface Builder {
     replacing: number | null;
     /** When the first stop changes: trips keep the time they leave it, not their times at the unchanged stops. */
     keepStart: boolean;
+    /** Work out the line's vehicles again with the change, so that none leaves before it arrives. */
+    replan: boolean;
+    /** Points the path has been pulled through on the map, and the stops (their ids, joined) they were set for. */
+    via: ViaPoint[];
+    viaFor: string;
+    /** New stretches take the roads the line's other direction uses. */
+    likeOtherWay: boolean;
   };
 }
 

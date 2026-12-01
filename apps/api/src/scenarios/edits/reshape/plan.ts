@@ -12,7 +12,6 @@ import {
 import type { Sql } from '@gtfs-editor/gtfs/db';
 import {
   entersAvoid,
-  linePath,
   METHOD_STRENGTH,
   ROAD_MODES,
   type PathMethod,
@@ -22,6 +21,7 @@ import { fail } from '../../../http.ts';
 import { visible, type Scenario } from '../../engine.ts';
 import { newStretchTime } from './shared-road-time.ts';
 import { loadStops, pickPlatform } from './stops.ts';
+import { isSteered, stretchPath, stretchPaths } from './stretch-path.ts';
 import type { ReshapeDeps, ReshapeOptions, ReshapePlan } from './types.ts';
 
 /** Works out everything a reshape would do, without changing anything. */
@@ -90,6 +90,7 @@ export async function planReshape(
   }
   if (
     !options.avoid &&
+    !options.via?.some((v) => v.after >= 0 && v.after < newIds.length - 1) &&
     newIds.length === oldIds.length &&
     newIds.every((id, i) => id === oldIds[i])
   )
@@ -154,8 +155,10 @@ export async function planReshape(
   };
   const oldPiece = (i: number) =>
     slicePath(oldCoords, oldDists, oldStopDist[keptAt[i - 1]], oldStopDist[keptAt[i]]);
+  const steer = await stretchPaths(tx, sc, pattern, stops.length, options);
   const reusable = (i: number) => {
-    if (!inOrder(i) || (keptAt[i] !== keptAt[i - 1] + 1 && direct)) return false;
+    if (isSteered(steer, i) || !inOrder(i) || (keptAt[i] !== keptAt[i - 1] + 1 && direct))
+      return false;
     // A stretch that runs into a closed area cannot be used as it is.
     return !avoid || !entersAvoid(oldPiece(i), avoid);
   };
@@ -177,18 +180,13 @@ export async function planReshape(
     let end = i;
     while (end + 1 < stops.length && !reusable(end + 1)) end++;
     const run = stops.slice(i - 1, end + 1);
-    // A stretch between two stops the line keeps, sent another way because of a closure.
-    const detour = avoid !== undefined && !options.joinAcross && run.length === 2 && inOrder(i);
-    const found = await linePath(
-      tx,
-      baselineId,
-      pattern.mode_id,
-      run.map((s) => ({ id: s.id, lon: s.lon, lat: s.lat, stationId: s.parentId })),
-      {
-        follow: options.followRoads || avoid !== undefined,
-        avoid,
-      },
-    );
+    // A stretch between two stops the line keeps, sent another way: round a closure, or by hand.
+    const moved = avoid !== undefined || isSteered(steer, i);
+    const detour = moved && !options.joinAcross && run.length === 2 && inOrder(i);
+    const found = await stretchPath(tx, baselineId, pattern.mode_id, run, end, steer, {
+      follow: options.followRoads || avoid !== undefined,
+      avoid,
+    });
     const piece: Coord[] = found.coords;
     const method = found.method;
     if (found.blocked) blocked = true;

@@ -6,6 +6,8 @@ import { applyEdit } from '../../scenarios/scenario-client.ts';
 import { useStore } from '../../app/store.ts';
 import { StopList } from './StopList.tsx';
 import { TripTimes } from './TripTimes.tsx';
+import { viaOf } from '../path-via.ts';
+import { PathChoices } from './PathChoices.tsx';
 import { useReshapePreview } from './use-reshape-preview.ts';
 import '../editing.css';
 
@@ -39,6 +41,8 @@ export function ReshapePanel() {
           direct: roads && reshape.direct,
           bothWays: reshape.bothWays,
           keepStart: reshape.keepStart,
+          via: roads ? viaOf(builder) : [],
+          likeOtherWay: roads && reshape.likeOtherWay,
         })
       : null;
 
@@ -49,7 +53,8 @@ export function ReshapePanel() {
   const update = (patch: Partial<typeof builder>) => set({ builder: { ...builder, ...patch } });
   const option = (patch: Partial<typeof reshape>) => update({ reshape: { ...reshape, ...patch } });
   const cancel = () => set({ builder: null, builderPath: null, placing: null });
-  const changed = stopKey !== reshape.original.map((s) => s.id).join(',');
+  const pulled = roads ? viaOf(builder).length : 0;
+  const changed = pulled > 0 || stopKey !== reshape.original.map((s) => s.id).join(',');
   const r = route.data;
   const other = preview?.otherWay ?? null;
 
@@ -125,6 +130,24 @@ export function ReshapePanel() {
             />
             Change the other direction to match
           </label>
+          <label
+            className="timeline-check"
+            title="Longer or shorter trips can leave a vehicle's next trip starting before it arrives. With this on, the line's trips are put onto vehicles afresh as part of the change, which may take more or fewer vehicles; the timetable is not touched. Without it each trip stays on its vehicle."
+          >
+            <input
+              type="checkbox"
+              checked={reshape.replan}
+              onChange={(e) => option({ replan: e.target.checked })}
+            />
+            Work out the line's vehicles again
+          </label>
+          {roads && (
+            <PathChoices
+              pulled={pulled}
+              likeOtherWay={reshape.likeOtherWay}
+              onLikeOtherWay={(likeOtherWay) => option({ likeOtherWay })}
+            />
+          )}
           <label className="timeline-check">
             <input
               type="checkbox"
@@ -242,6 +265,7 @@ export function ReshapePanel() {
                 kind: 'reshape',
                 ...JSON.parse(request!),
                 keepStart: reshape.keepStart && !!preview?.firstStop,
+                replan: reshape.replan,
               });
               if (result) {
                 set({ builder: null, builderPath: null });

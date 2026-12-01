@@ -112,66 +112,6 @@ try {
     step('stops the scenario added are found for their own mode; a deleted stop is not found');
   }
 
-  // ---- A last stop replaced by one a little further on keeps the published time as far as the
-  // old stop: the stretch still runs past it, so only the bit beyond is estimated. (Found by the
-  // owner on 2 Dec: B1 sent on from Wynyard to Central came out 30 minutes longer.) ----
-  {
-    const before = await sc.head();
-    const end = stops[stops.length - 1];
-    const prev = stops[stops.length - 2];
-    const apart = Math.hypot(
-      (end.lon - prev.lon) * Math.cos((end.lat * Math.PI) / 180) * 111320,
-      (end.lat - prev.lat) * 110540,
-    );
-    // 300 m beyond the last stop, carrying on the way the line was heading.
-    const scale = 300 / Math.max(1, apart);
-    const beyond = await edit({
-      kind: 'addStop',
-      name: 'Zzpeer Beyond',
-      modeId: 'bus',
-      lon: end.lon + (end.lon - prev.lon) * scale,
-      lat: end.lat + (end.lat - prev.lat) * scale,
-    });
-    assert.equal(beyond.status, 200, JSON.stringify(beyond.body));
-    const onward = [...ids.slice(0, -1), beyond.body.stops[0].id];
-    const p = await send('POST', `/api/reshape-preview${q}`, {
-      patternId: main.id,
-      stopIds: onward,
-      bothWays: false,
-      followRoads: false,
-    });
-    assert.equal(p.status, 200, JSON.stringify(p.body));
-    assert.match(p.body.stretches, /partly from published trips/, p.body.stretches);
-    const sample = (await get(`/api/routes/${copyId}/trips${q}`)).find(
-      (t) => t.patternId === main.id,
-    );
-    const was = await get(`/api/trips/${sample.id}${q}`);
-    const done = await edit({
-      kind: 'reshape',
-      patternId: main.id,
-      stopIds: onward,
-      bothWays: false,
-      followRoads: false,
-    });
-    assert.equal(done.status, 200, JSON.stringify(done.body));
-    const now = await get(`/api/trips/${done.body.idMap[sample.id]}${q}`);
-    const lastWas = was.stopTimes[was.stopTimes.length - 1];
-    const lastNow = now.stopTimes[now.stopTimes.length - 1];
-    assert.equal(now.startSecs, was.startSecs, 'the trip leaves when it did');
-    assert.ok(
-      lastNow.arr >= lastWas.arr,
-      `the stop beyond is not reached before the old last stop was (${lastNow.arr} against ${lastWas.arr})`,
-    );
-    assert.ok(
-      lastNow.arr - lastWas.arr <= 300,
-      `300 m further on takes no more than 5 minutes longer, not a fresh estimate of the whole stretch (${lastNow.arr - lastWas.arr} s)`,
-    );
-    while ((await sc.head()) > before) await sc.undo();
-    step(
-      `a last stop replaced by one 300 m on: ${lastNow.arr - lastWas.arr} s longer; ${p.body.stretches}`,
-    );
-  }
-
   // ---- Change route: replace the first stop, with each choice of trip times (FR-17) ----
   const preview = (body) => send('POST', `/api/reshape-preview${q}`, body);
   const replaced = [newFirst.id, ...ids.slice(1)];

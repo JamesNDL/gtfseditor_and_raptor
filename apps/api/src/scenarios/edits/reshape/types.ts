@@ -1,6 +1,6 @@
 // The shapes reshaping a line works with: the helpers it is handed, its options, and the plan it
 // works out before changing anything.
-import type { Coord, ReshapeSection } from '@gtfs-editor/core';
+import type { Coord, ReshapeSection, ViaPoint } from '@gtfs-editor/core';
 import type { Sql } from '@gtfs-editor/gtfs/db';
 import type { Avoid, PathMethod } from '../../../routing/roads.ts';
 import type { SectionTime } from '../../../routing/timings.ts';
@@ -47,6 +47,10 @@ export interface ReshapeOptions {
    * their times at the first stop that has not changed. It matters only when the first stop changes.
    */
   keepStart?: boolean;
+  /** Points the path was pulled through on the map, each between two of the new stops. Road lines only. */
+  via?: ViaPoint[];
+  /** New stretches follow the path of the line's other direction, turned round, where it passes both their ends. */
+  likeOtherWay?: boolean;
 }
 
 export interface StopRow {

@@ -57,6 +57,13 @@ export async function duplicateLine(ctx) {
     false,
     'the other direction is not changed unless asked',
   );
+  assert.equal(
+    await js(
+      `[...document.querySelectorAll('.inspector .timeline-check')].find((l) => l.textContent.includes("line's vehicles again"))?.querySelector('input').checked`,
+    ),
+    true,
+    "the line's vehicles are worked out again with the change unless that is switched off",
+  );
   await click('.inspector .reshape-stops li:first-child [aria-label$=" down"]');
   await waitFor(`${nameAt(1)} === ${JSON.stringify(firstWas)}`, 'the first stop to move down');
   await click('.inspector .reshape-stops li:nth-child(2) [aria-label$=" up"]');

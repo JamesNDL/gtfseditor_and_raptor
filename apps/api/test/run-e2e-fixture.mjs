@@ -1,7 +1,7 @@
 // Runs the scenario and access analysis e2e suites against the small test feed, with no real data
 // and no dev servers: makes a throwaway database, imports packages/gtfs/test/fixtures/mini-feed
 // into it, starts a fake journey router (fake-router.mjs) and an API of its own on spare ports,
-// runs scenarios.e2e.mjs, the three line suites (duplicate-line, line-changes, change-route) and then analysis.e2e.mjs against it, and then always stops the API and
+// runs scenarios.e2e.mjs, the five line suites (duplicate-line, line-changes, change-route, route-times, route-path) and then analysis.e2e.mjs against it, and then always stops the API and
 // the fake router, drops the database and removes the temporary folder (also on Ctrl+C).
 // On the way it checks that the packs went to PACKS_DIR, and that re-importing a day that has a
 // scenario is refused and keeps the scenario.
@@ -245,6 +245,8 @@ try {
     ['duplicate line', 'apps/api/test/duplicate-line.e2e.mjs'],
     ['line change', 'apps/api/test/line-changes.e2e.mjs'],
     ['change route', 'apps/api/test/change-route.e2e.mjs'],
+    ['route time', 'apps/api/test/route-times.e2e.mjs'],
+    ['route path', 'apps/api/test/route-path.e2e.mjs'],
     ['analysis', 'apps/api/test/analysis.e2e.mjs'],
   ];
   let anyFailed = false;

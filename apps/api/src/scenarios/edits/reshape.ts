@@ -14,6 +14,7 @@ import { applyReshape } from './reshape/apply.ts';
 import { describeChange, describeNewStretches, describeStops } from './reshape/describe.ts';
 import { planOtherWay } from './reshape/other-way.ts';
 import { planReshape } from './reshape/plan.ts';
+import { replanAfterReshape } from './reshape/replan-after.ts';
 import type { ReshapeDeps } from './reshape/types.ts';
 
 // What closures and new lines use from reshaping.
@@ -30,6 +31,9 @@ export const reshapeDeps: ReshapeDeps = {
   skipPenalty: SKIP_PENALTY,
 };
 
+/** The most points one path may be pulled through. */
+const MOST_VIA = 40;
+
 export interface ReshapeBody {
   patternId: number;
   stopIds: number[];
@@ -38,12 +42,31 @@ export interface ReshapeBody {
   bothWays?: boolean;
   /** Trips keep the time they leave the first stop, when the first stop changes. */
   keepStart?: boolean;
+  /** Points the path is pulled through: `after` is the place in `stopIds` of the stop each follows. */
+  via?: { after: number; lon: number; lat: number }[];
+  /** New stretches follow the other direction's path, turned round. */
+  likeOtherWay?: boolean;
+  /** The line's vehicles are worked out again with the change, so none is asked to leave before it arrives. */
+  replan?: boolean;
 }
+/** The points sent with a reshape, as numbers: anything that is not a place on the map is left out. */
+const viaOf = (sent: unknown) =>
+  (Array.isArray(sent) ? sent : [])
+    .slice(0, MOST_VIA)
+    .map((v: { after?: unknown; lon?: unknown; lat?: unknown }) => ({
+      after: Number(v?.after),
+      lon: Number(v?.lon),
+      lat: Number(v?.lat),
+    }))
+    .filter((v) => Number.isInteger(v.after) && Math.abs(v.lon) <= 180 && Math.abs(v.lat) <= 90);
+
 export const reshapeOptions = (body: ReshapeBody) => ({
   followRoads: body.followRoads !== false,
   direct: body.direct === true,
   platformIndex: 0,
   keepStart: body.keepStart === true,
+  via: viaOf(body.via),
+  likeOtherWay: body.likeOtherWay === true,
 });
 
 /**
@@ -63,22 +86,31 @@ export async function editReshape(tx: Tx, sc: Scenario, seq: number, body: Resha
   );
   const other =
     body.bothWays === false ? null : await planOtherWay(tx, sc, plan, options, reshapeDeps);
-  const done = await applyReshape(tx, sc, seq, plan, 0, reshapeDeps);
+  // Trips whose vehicles are to be worked out again are made without one.
+  const fleet = { keepVehicle: body.replan !== true };
+  const done = await applyReshape(tx, sc, seq, plan, 0, reshapeDeps, fleet);
   const idMap = { ...done.idMap };
   let otherNote = '';
   if (other && 'plan' in other) {
-    const back = await applyReshape(tx, sc, seq, other.plan, 1, reshapeDeps);
+    const back = await applyReshape(tx, sc, seq, other.plan, 1, reshapeDeps, fleet);
     Object.assign(idMap, back.idMap);
     otherNote = `. The other direction changed to match: ${describeStops(other.plan)}, ${back.trips} trip${back.trips === 1 ? '' : 's'}, ${describeChange(back.changeSecs)}`;
   } else if (other && 'reason' in other) {
     otherNote = `. The other direction is unchanged: ${other.reason}`;
+  }
+  let fleetNote = '';
+  if (body.replan === true) {
+    const rebuilt = Object.values(idMap);
+    const again = await replanAfterReshape(tx, sc, seq, plan.routeId, rebuilt, reshapeDeps);
+    Object.assign(idMap, again.idMap);
+    fleetNote = again.note;
   }
   const stretches = describeNewStretches(plan);
   const towards = plan.stops[plan.stops.length - 1].name
     .replace(/,.*$/, '')
     .replace(/ Station$/, '');
   return {
-    summary: `${plan.routeName} towards ${towards}: ${describeStops(plan)} on ${done.trips} trip${done.trips === 1 ? '' : 's'}, ${describeChange(done.changeSecs)}${stretches ? `; ${stretches}` : ''}${otherNote}`,
+    summary: `${plan.routeName} towards ${towards}: ${describeStops(plan)} on ${done.trips} trip${done.trips === 1 ? '' : 's'}, ${describeChange(done.changeSecs)}${stretches ? `; ${stretches}` : ''}${otherNote}${fleetNote}`,
     idMap,
     routeId: plan.routeId,
   };
