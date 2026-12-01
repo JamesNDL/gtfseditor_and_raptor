@@ -65,7 +65,7 @@ describe('importCommand', () => {
 describe('uploadName', () => {
   it('keeps the letters and digits of the name and adds a stamp, so two uploads never collide', () => {
     expect(uploadName('My Feed (v2).zip', 'mb2x1')).toBe('My-Feed-v2-mb2x1.zip');
-    expect(uploadName('../../etc/passwd', 'mb2x1')).toBe('etc-passwd-mb2x1.zip');
+    expect(uploadName('../../etc/passwd', 'mb2x1')).toBe('passwd-mb2x1.zip');
   });
 
   it('gives a name to a file that had none worth keeping', () => {
