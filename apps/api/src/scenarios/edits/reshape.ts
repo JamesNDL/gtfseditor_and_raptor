@@ -31,6 +31,9 @@ export const reshapeDeps: ReshapeDeps = {
   skipPenalty: SKIP_PENALTY,
 };
 
+/** The most points one path may be pulled through. */
+const MOST_VIA = 40;
+
 export interface ReshapeBody {
   patternId: number;
   stopIds: number[];
@@ -39,14 +42,31 @@ export interface ReshapeBody {
   bothWays?: boolean;
   /** Trips keep the time they leave the first stop, when the first stop changes. */
   keepStart?: boolean;
+  /** Points the path is pulled through: `after` is the place in `stopIds` of the stop each follows. */
+  via?: { after: number; lon: number; lat: number }[];
+  /** New stretches follow the other direction's path, turned round. */
+  likeOtherWay?: boolean;
   /** The line's vehicles are worked out again with the change, so none is asked to leave before it arrives. */
   replan?: boolean;
 }
+/** The points sent with a reshape, as numbers: anything that is not a place on the map is left out. */
+const viaOf = (sent: unknown) =>
+  (Array.isArray(sent) ? sent : [])
+    .slice(0, MOST_VIA)
+    .map((v: { after?: unknown; lon?: unknown; lat?: unknown }) => ({
+      after: Number(v?.after),
+      lon: Number(v?.lon),
+      lat: Number(v?.lat),
+    }))
+    .filter((v) => Number.isInteger(v.after) && Math.abs(v.lon) <= 180 && Math.abs(v.lat) <= 90);
+
 export const reshapeOptions = (body: ReshapeBody) => ({
   followRoads: body.followRoads !== false,
   direct: body.direct === true,
   platformIndex: 0,
   keepStart: body.keepStart === true,
+  via: viaOf(body.via),
+  likeOtherWay: body.likeOtherWay === true,
 });
 
 /**

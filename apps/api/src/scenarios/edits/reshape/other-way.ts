@@ -84,7 +84,14 @@ export async function planOtherWay(
     return { same: true };
   try {
     return {
-      plan: await planReshape(tx, sc, best!.q.id, mirrored, { ...options, platformIndex: 1 }, deps),
+      plan: await planReshape(
+        tx,
+        sc,
+        best!.q.id,
+        mirrored,
+        { ...options, platformIndex: 1, via: [], likeOtherWay: false },
+        deps,
+      ),
     };
   } catch (err) {
     if ((err as { statusCode?: number }).statusCode === 400)
