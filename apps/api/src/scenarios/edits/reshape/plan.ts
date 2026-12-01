@@ -17,9 +17,10 @@ import {
   ROAD_MODES,
   type PathMethod,
 } from '../../../routing/roads.ts';
-import { sectionTime, stopDwell, type SectionTime } from '../../../routing/timings.ts';
+import { stopDwell, type SectionTime } from '../../../routing/timings.ts';
 import { fail } from '../../../http.ts';
 import { visible, type Scenario } from '../../engine.ts';
+import { newStretchTime } from './shared-road-time.ts';
 import { loadStops, pickPlatform } from './stops.ts';
 import type { ReshapeDeps, ReshapeOptions, ReshapePlan } from './types.ts';
 
@@ -229,24 +230,29 @@ export async function planReshape(
   const lineDist = pathDistances(coords);
   const stopDist = stopVertex.map((k) => lineDist[Math.min(k, lineDist.length - 1)]);
 
-  // Run times for the new stretches, by part of the day: published trips between the two stops,
-  // otherwise the speed of services nearby, otherwise the typical speed of the mode.
+  // Run times for the new stretches, by part of the day: published trips between the two stops
+  // (or over the road a stretch shares with the one it replaces), otherwise the speed of services
+  // nearby, otherwise the typical speed of the mode.
   const dwellSecs = await stopDwell(tx, baselineId, pattern.mode_id, -1, model.dwell);
+  const oldPath = (a: number, b: number) =>
+    hasOldPath
+      ? {
+          coords: slicePath(oldCoords, oldDists, oldStopDist[a], oldStopDist[b]),
+          lengthM: oldStopDist[b] - oldStopDist[a],
+        }
+      : null;
   const timed: SectionTime[] = [];
   for (let i = 0; i < sections.length; i++) {
     const section = sections[i];
     if (section.kind !== 'new') continue;
-    const run = await sectionTime(
+    const piece = coords.slice(stopVertex[i], stopVertex[i + 1] + 1);
+    const lengthM = stopDist[i + 1] - stopDist[i];
+    const run = await newStretchTime(
       tx,
       baselineId,
       pattern.mode_id,
-      stops[i],
-      stops[i + 1],
-      stopDist[i + 1] - stopDist[i],
-      {
-        speed: model.speed,
-        dwellAtTo: dwellSecs,
-      },
+      { stops, oldStops, keptAt, i, piece, lengthM, oldPath },
+      { speed: model.speed, dwellAtTo: dwellSecs },
     );
     section.byBand = run.byBand;
     section.secs = run.byBand[2];

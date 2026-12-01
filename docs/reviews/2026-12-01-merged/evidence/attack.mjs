@@ -55,11 +55,11 @@ try {
   console.log(`   head of scenario after the refusals (want 0 unless one above was let through): ${headAfterRefusals}`);
 
   console.log('## duplicateLine: odd but allowed input');
-  const html = log('name with HTML and quotes', await dup({ name: `<img src=x onerror=alert(1)>'";--` }), (b) => b.summary ?? b.message);
+  log('name with HTML and quotes', await dup({ name: `<img src=x onerror=alert(1)>'";--` }), (b) => b.summary ?? b.message);
   const long = log('name of 200 letters', await dup({ name: 'L'.repeat(200) }), (b) => b.summary?.length ?? b.message);
-  const uni = log('name in unicode', await dup({ name: 'Ligne 🚌 東京 é' }), (b) => b.summary ?? b.message);
+  log('name in unicode', await dup({ name: 'Ligne 🚌 東京 é' }), (b) => b.summary ?? b.message);
   const first = log('a plain copy', await dup({ name: 'COPY1' }), (b) => ({ routeId: b.routeId, summary: b.summary }));
-  const second = log('the same copy again', await dup({ name: 'COPY1' }), (b) => ({ routeId: b.routeId, summary: b.summary }));
+  log('the same copy again', await dup({ name: 'COPY1' }), (b) => ({ routeId: b.routeId, summary: b.summary }));
   const copyId = first.body.routeId;
   const copy = (await call('GET', `/api/routes/${copyId}?s=${A}`)).body;
   const orig = (await call('GET', `/api/routes/${ferry.id}?s=${A}`)).body;

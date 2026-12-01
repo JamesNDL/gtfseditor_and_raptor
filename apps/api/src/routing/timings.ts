@@ -15,7 +15,8 @@ export interface Place {
   lat: number;
 }
 
-export type TimeSource = 'published' | 'nearby' | 'typical';
+/** 'partly published': published over the road shared with the stretch it replaces, estimated for the rest. */
+export type TimeSource = 'published' | 'partly published' | 'nearby' | 'typical';
 
 export interface SectionTime {
   /** Seconds from leaving one stop to arriving at the next, for each part of the day. */
@@ -207,6 +208,8 @@ export function describeTimes(
   const n = (k: number) => `${k} section${k === 1 ? '' : 's'}`;
   const parts: string[] = [];
   if (count('published')) parts.push(`${n(count('published'))} from published trips`);
+  if (count('partly published'))
+    parts.push(`${n(count('partly published'))} partly from published trips`);
   if (count('nearby')) parts.push(`${n(count('nearby'))} from the speed of services nearby`);
   if (count('typical')) parts.push(`${n(count('typical'))} at the typical speed for this mode`);
   // A line timed in both directions is described by its first direction.

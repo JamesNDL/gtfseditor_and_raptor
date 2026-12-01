@@ -6,6 +6,7 @@ export * from './time.ts';
 export * from './edits/reshape.ts';
 export * from './edits/edit-input.ts';
 export * from './edits/line-colour.ts';
+export * from './edits/shared-path.ts';
 export * from './edits/stop-list.ts';
 export * from './limits.ts';
 export * from './edits/delete-stop.ts';
