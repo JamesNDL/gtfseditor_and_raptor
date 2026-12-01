@@ -98,3 +98,9 @@ Every requirement, FR-1 to FR-19 and NFR-1 to NFR-4, is covered by DL-1.
 | Date | Change |
 |---|---|
 | 1 Dec 2026 | Created with one ticket, DL-1, from BRD 1.0 |
+
+## Added after DL-1: recolour a line (1 Dec 2026)
+
+Asked for by the owner once a copy could be made: it looked the same as its original on the map. A "Colour" box beside "Rename" recolours a line the scenario made. It follows decision D44, as a name does: a plain change, not an edit, so undo does not put the old colour back, and published lines are left alone. Not built: a colour box in the Duplicate line form, and recolouring a published line (that would have to be an edit).
+
+Tests: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run test:e2e:fixture` pass. In a throwaway scenario a copied ferry line was recoloured through the panel in a headless browser: its badge, its line on the map and its vehicles took the colour, and the count of changes stayed at 1. The new step in `apps/web/test/ui-smoke.mjs` has not been run.

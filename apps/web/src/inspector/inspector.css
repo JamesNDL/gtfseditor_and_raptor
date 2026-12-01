@@ -240,6 +240,25 @@
   gap: 6px;
 }
 
+/* The colour box of a line the scenario made. */
+.line-colour {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.line-colour input {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
 /* A stop pattern while editing: the row opens it in Change route, with "Delete" beside it. */
 .stop-pattern {
   display: flex;

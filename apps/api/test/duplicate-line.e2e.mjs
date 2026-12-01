@@ -189,6 +189,44 @@ try {
   assert.equal((await get(`/api/routes/${line.id}`)).shortName, line.shortName);
   step('a line the scenario made can be renamed; a published line cannot (AC-FR-9.1)');
 
+  // ---- Recolour ----
+  {
+    const recolour = (routeId, color) =>
+      send('PATCH', `/api/scenarios/${S}/routes/${routeId}`, { color });
+    const done = await recolour(copyId, '#ffd400');
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    assert.equal(done.body.color, 'FFD400');
+    const now = await get(`/api/routes/${copyId}${q}`);
+    assert.equal(now.color, 'FFD400', 'the line panel shows the new colour');
+    assert.equal(now.shortName, '389X', 'and the name is as it was');
+    assert.ok(
+      (await get(`/api/baselines/${baseline.id}/routes${q}`)).some(
+        (r) => r.id === copyId && r.color === 'FFD400',
+      ),
+      'the list of lines shows it too',
+    );
+    assert.equal((await recolour(copyId, 'yellow')).status, 400, 'a colour is six hex digits');
+    assert.equal((await recolour(line.id, '#ffd400')).status, 400, 'a published line is not');
+    assert.equal((await get(`/api/routes/${line.id}`)).color, line.color);
+    const both = await send('PATCH', `/api/scenarios/${S}/routes/${copyId}`, {
+      name: '389Y',
+      color: '1F3A93',
+    });
+    assert.equal(both.status, 200);
+    assert.deepEqual(
+      [both.body.shortName, both.body.color],
+      ['389Y', '1F3A93'],
+      'name and colour can change together',
+    );
+    assert.equal((await rename(copyId, '389X')).status, 200);
+    assert.equal(
+      (await send('PATCH', `/api/scenarios/${S}/routes/${copyId}`, {})).status,
+      400,
+      'a change must say what changes',
+    );
+    step('a line the scenario made can be recoloured; a published line cannot');
+  }
+
   // ---- Delete a stop pattern (FR-11) ----
   {
     const was = await get(`/api/routes/${copyId}${q}`);

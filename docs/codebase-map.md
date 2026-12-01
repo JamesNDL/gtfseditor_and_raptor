@@ -337,11 +337,11 @@ Rule this work depends on: the router never reads the database; the API joins th
 | `apps/api/src/scenarios/edits/delete-pattern.ts` | `deletePattern` edits (`editDeletePattern`): every trip of one stop pattern removed |
 | `apps/api/src/scenarios/edits/reshape/routes.ts` | `GET /api/patterns/:id/stops` and `POST /api/reshape-preview` (moved out of `scenarios/routes.ts`); the preview's `firstStop` |
 | `apps/api/src/scenarios/edits/reshape/apply.ts` | Also `firstStopShift`, the figure behind the trip times choice; `keepStart` on a plan picks `retime`'s anchor |
-| `apps/api/src/scenarios/line-routes.ts` | `PATCH /api/scenarios/:id/routes/:routeId`: rename a line the scenario made (not an edit, D44) |
+| `apps/api/src/scenarios/line-routes.ts` | `PATCH /api/scenarios/:id/routes/:routeId`: rename or recolour a line the scenario made (not an edit, D44) |
 | `apps/api/src/scenarios/stop-search.ts` | `GET /api/baselines/:b/stops/search`: stops by name, nearest first |
 | `packages/core/src/edits/stop-list.ts` | `moveItem`, `replaceItem`, used by Change route's list |
 | `packages/core/src/edits/reshape.ts` | `retime` takes `anchor: 'kept' \| 'start'` (tests in `reshape-anchor.test.ts`) |
 | `apps/web/src/editing/reshape/` | `ReshapePanel.tsx` (the frame and options), `use-reshape-preview.ts`, `StopList.tsx` (rows: move, replace, remove, drag), `StopSearch.tsx`, `TripTimes.tsx` |
 | `apps/web/src/editing/builder.ts` | `pickStop` also replaces the row marked in `builder.reshape.replacing` |
-| `apps/web/src/inspector/` | `DuplicateLineForm.tsx`, `StopPatternList.tsx` (rows open Change route; Delete), `LineName.tsx` (rename), mounted by `RoutePanel.tsx` |
+| `apps/web/src/inspector/` | `DuplicateLineForm.tsx`, `StopPatternList.tsx` (rows open Change route; Delete), `LineName.tsx` (rename), `LineColour.tsx` (recolour), mounted by `RoutePanel.tsx` |
 | `apps/api/test/duplicate-line.e2e.mjs` | The fixture e2e for all of the above (run by `npm run test:e2e:fixture`) |
