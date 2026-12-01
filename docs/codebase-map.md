@@ -213,7 +213,7 @@ apps/web/src/
   timeline/         as now, timeline.css
   sim/
     sim-api.ts, SimPanel.tsx, sim.css (Simulate pane, passenger figures, map key)
-    wizard/         SimWizard.tsx, wizard.css
+    wizard/         SimWizard.tsx, JourneySets.tsx ("Manage": rename and delete sets of journeys), demand-label.ts, wizard.css
     library/        SimLibrary.tsx, library.css
     results/        SimResults.tsx, SimResultsPeople.tsx, SimFigures.tsx, SimMapKey.tsx, results.ts, loads.ts,
                     results.css (the window), results-charts.css, results-tabs.css (Lines, Patterns, People)

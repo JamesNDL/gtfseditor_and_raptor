@@ -112,3 +112,42 @@
   align-items: center;
   gap: 8px;
 }
+
+/* "Manage": every set of journeys, with Rename and Delete on each. */
+.journey-sets {
+  margin: 4px 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.journey-sets ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.journey-sets li {
+  padding: 6px 10px;
+}
+
+.journey-sets li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.journey-set {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.journey-set .grow,
+.journey-set-confirm .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.journey-sets .error-text {
+  margin: 6px 10px;
+}

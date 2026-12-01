@@ -17,6 +17,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Sql } from '@gtfs-editor/gtfs/db';
 import { visible, type Scenario } from '../scenarios/engine.ts';
 import { buildLinkLoads } from './results-read.ts';
+import { demandRenameRoutes } from './demand-rename.ts';
 import { fail } from '../http.ts';
 import { ROUTER, ROUTER_DOWN, router } from './router-client.ts';
 import {
@@ -776,6 +777,8 @@ export function registerSimRoutes(app: FastifyInstance, sql: Sql) {
     reply.header('content-length', (await stat(path.join(DEMAND_DIR, row.file))).size);
     return reply.send(createReadStream(path.join(DEMAND_DIR, row.file)));
   });
+
+  demandRenameRoutes(app, sql);
 
   app.delete('/api/demand/:id', async (req) => {
     const id = int((req.params as { id: string }).id, 'id');

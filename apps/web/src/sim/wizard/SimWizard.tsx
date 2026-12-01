@@ -17,6 +17,8 @@ import {
   type SimFolder,
   type SimRun,
 } from '../sim-api.ts';
+import { demandLabel } from './demand-label.ts';
+import { JourneySets } from './JourneySets.tsx';
 import './wizard.css';
 
 /** What was chosen last time, so that repeating a run after an edit is two clicks. */
@@ -106,6 +108,7 @@ function Wizard() {
   const [error, setError] = useState<string | null>(null);
   const [makeUp, setMakeUp] = useState({ journeys: '20000', seed: '1' });
   const [areaName, setAreaName] = useState('');
+  const [managing, setManaging] = useState(false);
 
   const close = () => set({ simScreen: null, simBox: null, simDrawing: false });
   const loadDemand = () => getJson<DemandSet[]>('/api/demand').then(setDemand);
@@ -374,12 +377,7 @@ function Wizard() {
                 <option value="">Choose a set of journeys</option>
                 {demand.map((d) => (
                   <option key={d.id} value={d.id} disabled={d.state !== 'ready'}>
-                    {d.name} ·{' '}
-                    {d.state === 'ready'
-                      ? `${fmt(d.rows)} journeys`
-                      : d.state === 'failed'
-                        ? 'failed'
-                        : 'being made ...'}
+                    {demandLabel(d)}
                   </option>
                 ))}
               </select>
@@ -395,7 +393,16 @@ function Wizard() {
                   onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])}
                 />
               </label>
+              <button
+                className={`button small-button${managing ? ' on' : ''}`}
+                aria-expanded={managing}
+                title="Rename or delete sets of journeys, to keep this list short"
+                onClick={() => setManaging(!managing)}
+              >
+                Manage
+              </button>
             </div>
+            {managing && <JourneySets sets={demand} onChanged={loadDemand} />}
             <div className="sim-row">
               <span className="muted small">or make some up:</span>
               <input
