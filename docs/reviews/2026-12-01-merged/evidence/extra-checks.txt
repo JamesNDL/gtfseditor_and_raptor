@@ -1,0 +1,20 @@
+# 2026-12-01T22:12:46+11:00 extra checks
+## is a 500 on a non-numeric id new, or how older edit kinds behave too?
+{"kind":"deleteLine","routeId":"abc"} -> {"statusCode":500,"code":"22P02","error":"Internal Server Error","message":"invalid input syntax for type bigint: \"NaN\""}
+
+{"kind":"duplicateLine","routeId":"abc","name":"x","offsetMins":0} -> {"statusCode":500,"code":"22P02","error":"Internal Server Error","message":"invalid input syntax for type bigint: \"NaN\""}
+
+{"kind":"deletePattern","patternId":"abc"} -> {"statusCode":500,"code":"22P02","error":"Internal Server Error","message":"invalid input syntax for type bigint: \"NaN\""}
+
+{"kind":"reshape","patternId":"abc","stops":[1,2]} -> {"statusCode":500,"code":"22P02","error":"Internal Server Error","message":"invalid input syntax for type bigint: \"NaN\""}
+
+## does a line one scenario made show in the published list, or in another scenario's?
+routes list (no scenario) has PEERCHK: false
+routes list ?s=179 has PEERCHK: true
+## after the scenario is deleted, is the copy's row gone?
+delete scenario 200
+GET /api/routes/31513 -> 404
+routes left from deleted scenarios: 0
+patterns with copy- keys whose scenario is gone: 0
+## HTML in names: is any of it put on the page unescaped?
+(end of search)

@@ -1,0 +1,9 @@
+apps/api/src/scenarios/routes.ts before=408 now=346
+apps/api/src/sim/sim.ts before=1441 now=1444
+apps/api/test/duplicate-line.e2e.mjs before=0 now=381
+apps/api/test/sim.e2e.mjs before=732 now=751
+apps/web/src/app/store.ts before=335 now=339
+apps/web/src/inspector/RoutePanel.tsx before=383 now=382
+apps/web/src/sim/wizard/SimWizard.tsx before=830 now=837
+apps/web/test/ui-smoke.mjs before=1566 now=1678
+packages/core/src/edits/reshape.ts before=354 now=357
