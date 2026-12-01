@@ -58,3 +58,43 @@ export function sharedLengthM(
   }
   return { sharedM, lengthM };
 }
+
+/** A drive between two places, as the road router gives it. */
+export interface Drive {
+  metres: number;
+  secs: number;
+}
+
+/** A drive slower or faster than this, in metres a second, is not believed. */
+const DRIVE_SPEEDS = { least: 1.5, most: 35 };
+/** With less road than this off the old stretch, the speed of the whole new drive is used, in metres. */
+const LEAST_OFF_M = 100;
+
+/**
+ * How long the part of a new stretch that leaves the old road takes to drive, in seconds: `restM`
+ * metres at the speed of the drive over that part. `fresh` is the drive between the new stretch's
+ * two stops and `old` the drive along the stretch it replaces, of which `sharedM` metres are
+ * shared: what the new drive has over the shared part of the old one is the part off the old road.
+ * Null when the drives give no speed that can be believed.
+ */
+export function restDriveSecs(
+  drive: { fresh: Drive; old: Drive | null },
+  sharedM: number,
+  restM: number,
+): number | null {
+  if (restM <= 0) return 0;
+  const { fresh, old } = drive;
+  let metres = fresh.metres;
+  let secs = fresh.secs;
+  if (old && old.metres > 0) {
+    const offM = fresh.metres - sharedM;
+    const offSecs = fresh.secs - old.secs * Math.min(1, sharedM / old.metres);
+    if (offM >= LEAST_OFF_M && offSecs > 0) {
+      metres = offM;
+      secs = offSecs;
+    }
+  }
+  const speed = secs > 0 ? metres / secs : 0;
+  if (!(speed >= DRIVE_SPEEDS.least && speed <= DRIVE_SPEEDS.most)) return null;
+  return restM / speed;
+}

@@ -1,9 +1,10 @@
 // The run time of a new stretch that still follows part of the road an old stretch used. When a
 // stop is replaced by another (B1 sent on from Wynyard to Central, or started from Central), the
 // stretch from the stop the line keeps is new as a whole, but most of it is road the timetable
-// already times. That part keeps the published speed; only the rest is estimated.
-import { sharedLengthM, type Coord } from '@gtfs-editor/core';
+// already times. That part keeps the published speed; the rest is timed by its drive (D55).
+import { minRunSecs, restDriveSecs, sharedLengthM, type Coord } from '@gtfs-editor/core';
 import type { Sql } from '@gtfs-editor/gtfs/db';
+import { driveBetween } from '../../../routing/drive-time.ts';
 import { ROAD_MODES } from '../../../routing/roads.ts';
 import { sectionTime, type SectionTime } from '../../../routing/timings.ts';
 import type { StopRow } from './types.ts';
@@ -35,7 +36,8 @@ export interface NewStretch {
  * Run time for one new stretch, by part of the day. Published trips between its two stops are the
  * best evidence, as for any stretch. Failing that, if one end is a stop the line keeps, the old
  * stretch on that side of the stop is looked at: over the road the new path shares with it, the
- * published time is kept in proportion; the rest of the new path is estimated as before.
+ * published time is kept in proportion. The rest of a road line's new path takes as long as it
+ * takes to drive, by the road router; without one, or off the road, it is estimated as before.
  */
 export async function newStretchTime(
   tx: Sql,
@@ -67,9 +69,19 @@ export async function newStretchTime(
   if (published.source !== 'published') return whole;
 
   const shared = sharedM / old.lengthM;
-  const rest = (lengthM - sharedM) / lengthM;
+  const restM = lengthM - sharedM;
+  // The road beyond the shared part: stopping buses nearby say little about a run with no stops.
+  let driven: number | null = null;
+  if (ROAD_MODES.has(modeId)) {
+    const fresh = await driveBetween(stops[i], stops[i + 1]);
+    const along = await driveBetween(oldStops[oldFrom], oldStops[oldFrom + 1]);
+    if (fresh) driven = restDriveSecs({ fresh, old: along }, sharedM, restM);
+  }
+  const least = minRunSecs(modeId, lengthM);
   return {
-    byBand: whole.byBand.map((secs, k) => round10(published.byBand[k] * shared + secs * rest)),
+    byBand: whole.byBand.map((secs, k) =>
+      Math.max(least, round10(published.byBand[k] * shared + (driven ?? (secs * restM) / lengthM))),
+    ),
     source: 'partly published',
   };
 }
