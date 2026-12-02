@@ -561,7 +561,7 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
                coalesce(sum(x.alightings) filter (where x.is_a), 0)::int as "aOff",
                coalesce(sum(x.boardings) filter (where not x.is_a), 0)::int as "bOn",
                coalesce(sum(x.alightings) filter (where not x.is_a), 0)::int as "bOff",
-               coalesce(avg(x.position) filter (where x.direction = 0), avg(x.position))::float8 as at
+               x.direction, avg(x.position)::float8 as at
         from (
           select coalesce(s.parent_id, s.id) as stop, l.run_id = ${p.a} as is_a, l.boardings, l.alightings, l.position,
                  coalesce(t.direction_id, 0) as direction
@@ -569,9 +569,8 @@ export function registerSimResultRoutes(app: FastifyInstance, sql: Sql) {
           join stops s on s.id = l.stop_id
           where l.run_id in (${p.a}, ${p.b}) and ${onLine}) x
         join stops s on s.id = x.stop
-        group by x.stop, s.name
-        having sum(x.boardings) + sum(x.alightings) > 0
-        order by at`;
+        group by x.stop, s.name, x.direction
+        order by x.direction, at`;
 
       // The people who ride this line in one run and not in the other, and the lines they ride
       // in the other that they did not ride in the first: where they went, or came from.

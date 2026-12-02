@@ -10,7 +10,6 @@ import {
   GROUP_COLORS,
   GROUP_LABELS,
   SAME_GROUP,
-  divergingColor,
   lineName,
   mins,
   placeholderNote,
@@ -28,6 +27,8 @@ import {
   type Who,
 } from '../results.ts';
 import { OUT_OF_DATE, areaText, type SimRun } from '../sim-api.ts';
+import { LineStops } from './LineStops.tsx';
+import type { LineStop } from './line-stops.ts';
 import { PatternsTab, PeopleTab, followPeople } from './SimResultsPeople.tsx';
 import './results.css';
 import './results-charts.css';
@@ -1261,10 +1262,7 @@ function LineCard({
               Where its passengers went needs the journeys of both runs; one of them is archived.
             </p>
           )}
-          <h3>
-            Stations on the line, whole day, {compared ? 'biggest change first' : 'busiest first'}
-          </h3>
-          <Along stops={d.stops} compared={compared} />
+          <LineStops stops={d.stops as LineStop[]} compared={compared} />
         </>
       )}
     </aside>
@@ -1362,48 +1360,5 @@ function ShiftList({
         {rest.toLowerCase()}.
       </p>
     </>
-  );
-}
-
-/** Each station along the line: passengers getting on and off, now against before. */
-function Along({ stops, compared }: { stops: LineDetail['stops']; compared: boolean }) {
-  if (!stops.length) return <p className="note">Nobody gets on or off.</p>;
-  const max = Math.max(1, ...stops.map((s) => Math.max(s.aOn + s.aOff, s.bOn + s.bOff)));
-  const size = (s: LineDetail['stops'][number]) =>
-    (compared ? Math.abs(s.aOn + s.aOff - s.bOn - s.bOff) : 0) * 1e9 + s.aOn + s.aOff;
-  const ordered = [...stops].sort((x, y) => size(y) - size(x)).slice(0, 30);
-  return (
-    <ul className="results-along">
-      {ordered.map((s) => {
-        const now = s.aOn + s.aOff;
-        const before = s.bOn + s.bOff;
-        const d = now - before;
-        return (
-          <li
-            key={s.id}
-            title={`${s.name}: ${fmt(s.aOn)} on and ${fmt(s.aOff)} off${compared ? ` now, ${fmt(s.bOn)} on and ${fmt(s.bOff)} off before` : ''}`}
-          >
-            <span className="results-bar-label ellipsis">{s.name}</span>
-            <span className="results-bar-track">
-              <i style={{ width: `${(now / max) * 100}%`, background: 'var(--series-1)' }} />
-              {compared && <i className="before" style={{ width: `${(before / max) * 100}%` }} />}
-            </span>
-            <span className="results-bar-n">
-              {compared && d !== 0 ? (
-                <>
-                  <i
-                    className="results-dot"
-                    style={{ background: divergingColor(d / Math.max(now, before), 0) }}
-                  />
-                  {signed(d)}
-                </>
-              ) : (
-                fmt(now)
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

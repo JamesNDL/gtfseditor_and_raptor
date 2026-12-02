@@ -196,3 +196,17 @@
 .results-swatch.before {
   background: #9aa3ae;
 }
+
+/* Getting on and getting off at each stop of a line: a bar and a number for each. */
+.results-on-off li {
+  grid-template-columns: 118px 1fr 62px 1fr 62px;
+}
+
+.results-on-off-head {
+  font-size: 11.5px;
+}
+
+.results-on-off-change {
+  font-weight: 400;
+  font-size: 11px;
+}
