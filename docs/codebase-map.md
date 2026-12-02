@@ -221,7 +221,7 @@ apps/web/src/
                     CompareStep, TravelStep, CheckStep), use-demand.ts, use-coverage.ts, start-run.ts, remembered.ts,
                     JourneySets.tsx ("Manage": rename and delete sets of journeys), demand-label.ts, wizard.css
     library/        SimLibrary.tsx, library.css
-    results/        SimResults.tsx, SimResultsPeople.tsx, SimFigures.tsx, SimMapKey.tsx, results.ts, loads.ts,
+    results/        SimResults.tsx, SimResultsPeople.tsx, LineStops.tsx, line-stops.ts, SimFigures.tsx, SimMapKey.tsx, results.ts, loads.ts,
                     results.css (the window), results-charts.css, results-tabs.css (Lines, Patterns, People)
   analysis/         the Access pane (access analysis): AnalysisPanel.tsx, its stores and map clicks at the top,
                     setup/ and results/; its map layers are hooks in map/ (use-analysis-*.ts)
