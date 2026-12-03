@@ -25,10 +25,11 @@ export function ReshapePanel() {
 
   const stopKey = builder ? builder.stops.map((s) => s.id).join(',') : '';
   const roads = !!builder && isRoadMode(builder.modeId);
-  // Only some trips, and none ticked yet: there is nothing to work out.
+  // Only some trips, and none ticked yet: the path is still worked out and drawn, as for every
+  // trip, but there is nothing to change.
   const noneTicked = reshape?.tripIds?.length === 0;
   const request =
-    reshape && builder && !noneTicked
+    reshape && builder
       ? JSON.stringify({
           patternId: reshape.patternId,
           stopIds: builder.stops.map((s) => s.id),
@@ -38,7 +39,7 @@ export function ReshapePanel() {
           keepStart: reshape.keepStart,
           via: roads ? viaOf(builder) : [],
           likeOtherWay: roads && reshape.likeOtherWay,
-          ...(reshape.tripIds && { tripIds: reshape.tripIds }),
+          ...(reshape.tripIds?.length && { tripIds: reshape.tripIds }),
         })
       : null;
 
@@ -173,10 +174,12 @@ export function ReshapePanel() {
 
         <section className="reshape-preview">
           <h3>What this does</h3>
-          {noneTicked ? (
-            <p className="muted">Nothing yet. Tick the trips to change, above.</p>
-          ) : !changed ? (
+          {!changed ? (
             <p className="muted">Nothing yet. The line is as published.</p>
+          ) : preview && noneTicked ? (
+            <p className="muted">
+              The new path is drawn on the map. Tick the trips to change, above.
+            </p>
           ) : preview ? (
             <>
               <p>
@@ -262,7 +265,7 @@ export function ReshapePanel() {
         <div className="actions">
           <button
             className="button"
-            disabled={busy || !preview || !changed}
+            disabled={busy || !preview || !changed || noneTicked}
             onClick={async () => {
               // The trip times choice counts only while it is on screen: when the first stop changed.
               const result = await applyEdit({
@@ -279,7 +282,7 @@ export function ReshapePanel() {
           >
             {busy
               ? 'Changing ...'
-              : preview && changed
+              : preview && changed && !noneTicked
                 ? `Change ${fmt(preview.trips + (other && 'coords' in other ? other.trips : 0))} trips`
                 : 'Change the line'}
           </button>
