@@ -7,6 +7,7 @@ import { EMPTY_COLOR } from '../sim/loads.ts';
 import { useShownRun } from '../sim/SimFigures.tsx';
 import { useStore } from '../app/store.ts';
 import type { TimelineTab } from '../app/store-types.ts';
+import { PickedTripsBar } from './PickedTripsBar.tsx';
 import { PlatformView } from './PlatformView.tsx';
 import { StringlineView } from './StringlineView.tsx';
 import { VehicleView } from './VehicleView.tsx';
@@ -38,11 +39,22 @@ export function TimelinePanel() {
   // Reported by the platform view once its data arrives, so the station is fetched only once.
   const [stationName, setStationName] = useState('');
 
-  // Escape closes the panel.
+  const baselineId = useStore((s) => s.baselineId);
+  // Picked trips belong to the line and day they were picked on.
+  useEffect(() => {
+    if (useStore.getState().pickedTripIds.length) set({ pickedTripIds: [] });
+  }, [timeline.routeId, baselineId, set]);
+
+  // Escape lets go of the picked trips if there are any, and otherwise closes the panel. While the
+  // summary of a move is open, Escape belongs to that.
   useEffect(() => {
     if (!timeline.open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeTimeline();
+      if (e.key !== 'Escape') return;
+      const now = useStore.getState();
+      if (now.moveTrips) return;
+      if (now.pickedTripIds.length) now.set({ pickedTripIds: [] });
+      else closeTimeline();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -62,6 +74,9 @@ export function TimelinePanel() {
     null;
   const others = timeline.showOthers ?? (r ? RAIL_MODES.has(r.modeId) : false);
 
+  // Several trips can be picked on the trip diagram while a day is open for editing.
+  const canPick = timeline.tab === 'stringline' && baselineId !== null;
+
   const aroundNow = (hours: number) => {
     const start = Math.max(0, clock.secs - (hours * 3600) / 4);
     setView(start, start + hours * 3600);
@@ -70,6 +85,8 @@ export function TimelinePanel() {
   // What can be dragged comes first: it is the part that cannot be guessed.
   const hint = [
     timeline.tab === 'stringline' && 'Drag a trip sideways to retime it',
+    canPick &&
+      'Ctrl+click trips, or hold Shift and drag a box, to pick several and change their stop pattern',
     timeline.tab === 'vehicles' &&
       'Drag a trip sideways to retime it, up or down to change its vehicle',
     timeline.tab === 'platforms' &&
@@ -225,6 +242,7 @@ export function TimelinePanel() {
               }
             />
           ))}
+        {canPick && <PickedTripsBar />}
         {timeline.tab === 'platforms' &&
           (timeline.stationId !== null ? (
             <PlatformView

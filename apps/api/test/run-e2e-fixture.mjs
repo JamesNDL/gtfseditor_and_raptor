@@ -1,14 +1,15 @@
 // Runs the scenario and access analysis e2e suites against the small test feed, with no real data
 // and no dev servers: makes a throwaway database, imports packages/gtfs/test/fixtures/mini-feed
 // into it, starts a fake journey router (fake-router.mjs) and an API of its own on spare ports,
-// runs scenarios.e2e.mjs, the six line suites (duplicate-line, line-changes, change-route, route-times, route-path, some-trips), scenario-copy.e2e.mjs and then analysis.e2e.mjs against it, and then always stops the API and
+// runs scenarios.e2e.mjs, the seven line suites (duplicate-line, line-changes, change-route, route-times, route-path, some-trips, move-trips), scenario-copy.e2e.mjs and then analysis.e2e.mjs against it, and then always stops the API and
 // the fake router, drops the database and removes the temporary folder (also on Ctrl+C).
 // On the way it checks that the packs went to PACKS_DIR, and that re-importing a day that has a
 // scenario is refused and keeps the scenario.
 // Usage: npm run test:e2e:fixture   (needs only the database container: npm run db:up)
 // Settings: E2E_PORT (default 3101; the analysis checks start a second API on E2E_PORT + 1 to
 // check that runs are picked up again), E2E_DB (default gtfs_e2e), E2E_ADMIN_URL (a database to
-// connect to while creating and dropping it; default the editor's Postgres on port 5433).
+// connect to while creating and dropping it; default the editor's Postgres on port 5433),
+// E2E_ONLY (run only the suites whose name holds this, e.g. E2E_ONLY="move trips").
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -250,13 +251,16 @@ try {
     ['route time', 'apps/api/test/route-times.e2e.mjs'],
     ['route path', 'apps/api/test/route-path.e2e.mjs'],
     ['some trips', 'apps/api/test/some-trips.e2e.mjs'],
+    ['move trips', 'apps/api/test/move-trips.e2e.mjs'],
     ['scenario copy', 'apps/api/test/scenario-copy.e2e.mjs'],
     ['analysis', 'apps/api/test/analysis.e2e.mjs'],
     // Last: it adds a day to the database, which the suites above do not expect.
     ['feed', 'apps/api/test/feeds.e2e.mjs'],
   ];
+  const only = process.env.E2E_ONLY;
   let anyFailed = false;
   for (const [name, script] of suites) {
+    if (only && !name.includes(only)) continue;
     say(`running the ${name} checks`);
     const { code } = await run(script, [], {
       ...env,

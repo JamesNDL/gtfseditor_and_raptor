@@ -99,3 +99,29 @@
 .timeline-select {
   flex: 0 10 auto;
 }
+
+/* The box dragged on the trip diagram (with Shift held) to pick trips. */
+.timeline-box {
+  display: none;
+  position: absolute;
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  pointer-events: none;
+}
+
+/* "3 trips picked" on the trip diagram, with what can be done with them. */
+.picked-bar {
+  position: absolute;
+  top: 32px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px var(--shadow);
+  font-size: 13px;
+}

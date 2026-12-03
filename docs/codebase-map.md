@@ -212,6 +212,8 @@ apps/web/src/
     NewStopTool.tsx
     new-line/       NewLinePanel.tsx
     reshape/        ReshapePanel.tsx, WhichTrips.tsx, PatternChoice.tsx
+    move-trips.ts   what the trip panel, trip diagram and line panel share to start a move
+    move-trips/     MoveTripsDialog.tsx (the summary before trips change stop pattern), move-trips.css
     closures/       ClosurePanel.tsx
   inspector/        as now: RoutePanel, TripPanel, StationPanel, DeleteStop, TripEditTools…, inspector.css
   catalogue/        FleetPanel.tsx → CataloguePanel.tsx (the vehicle catalogue), catalogue.css
@@ -254,6 +256,7 @@ apps/api/src/
       closure/ (plan.ts, routes.ts, types.ts, wording.ts),
       set-platform.ts, replan.ts, move-to-vehicle.ts, add-trip.ts, add-call.ts (from schedule.ts)
       reshape/      plan.ts, apply.ts, other-way.ts, stops.ts, describe.ts, types.ts, some-trips.ts
+      move-trips.ts, move-trips/ (plan.ts, routes.ts)
       delete-stop/  plan.ts, describe.ts, assumptions.ts, types.ts
   catalogue/        routes.ts: the vehicle catalogue routes (was fleet.ts)
   export/           routes.ts (was export.ts)
@@ -352,3 +355,18 @@ Rule this work depends on: the router never reads the database; the API joins th
 | `apps/web/src/editing/builder.ts` | `pickStop` also replaces the row marked in `builder.reshape.replacing` |
 | `apps/web/src/inspector/` | `DuplicateLineForm.tsx`, `StopPatternList.tsx` (rows open Change route; Delete), `LineName.tsx` (rename), `LineColour.tsx` (recolour), `line-change.ts` (sends either), mounted by `RoutePanel.tsx` |
 | `apps/api/test/duplicate-line.e2e.mjs`, `line-changes.e2e.mjs`, `change-route.e2e.mjs`, `route-times.e2e.mjs`, `route-path.e2e.mjs`, `line-e2e-client.mjs` | The fixture e2e for all of the above and for trip times, vehicles and the path of a route change, in five suites with a shared client (run by `npm run test:e2e:fixture`) |
+
+### Move trips to another stop pattern (4 Dec 2026, BRD `move-trips-to-stop-pattern`, decision D59)
+
+| Part | Purpose |
+|---|---|
+| `packages/core/src/edits/move-trips.ts` | `moveTimes` (one moved trip's times: its own where the two stop patterns agree, a donor's elsewhere), `mirrors` (one stop pattern is another turned round), `patternLabel`. `retime` in `reshape.ts` takes `dwellAt` |
+| `apps/api/src/scenarios/edits/move-trips.ts` | `moveTrips` edits (`editMoveTrips`, and `moveTrips`, which also gives the detail the summary shows). Writes trips with `applyReshape`, which takes `calls` and `timesOf` for it |
+| `apps/api/src/scenarios/edits/move-trips/plan.ts` | Reads the stop pattern moved to and its donors (`loadTarget`), the trips (`loadMoveTrips`), sorts them (`groupTrips`: already there, groups by stops, no shared stop), the trips run next (`planNext`), and the stops gained and lost (`stopChanges`). Unit tests beside it |
+| `apps/api/src/scenarios/edits/move-trips/routes.ts` | `POST /api/move-trips/choices` (the stop patterns some trips can move to) and `POST /api/move-trips/preview` (the summary: the move made and undone) |
+| `apps/api/src/scenarios/engine.ts` | `tryEdit`: runs an edit as `applyEdit` would, hands back what it returned, and rolls it back |
+| `apps/web/src/editing/move-trips.ts`, `move-trips/MoveTripsDialog.tsx` | `startMoveTrips`, the two requests, and the summary with Apply and Cancel (mounted in `App.tsx`) |
+| `apps/web/src/inspector/TripStopPattern.tsx`, `MoveTripsHere.tsx` | The trip panel's "Stop pattern" row; "Move trips here" on a row of `StopPatternList.tsx` |
+| `apps/web/src/timeline/trips-in-box.ts`, `PickedTripsBar.tsx` | Which trips a dragged box touches (tested), and the "N trips picked" bar. `TimelineCanvas.tsx` gives `onHit` the Ctrl key, takes `onBox` (Shift and drag), and hands views `pickedTripIds`; `StringlineView.tsx` picks and draws them |
+| `apps/api/test/move-trips.e2e.mjs` | The fixture suite (in `test:e2e:fixture`; `E2E_ONLY="move trips"` runs it alone) |
+| `apps/web/test/run-move-trips-check.mjs` | `npm run test:move-trips`: its own throwaway stack (database `gtfs_t25_mt`, API 3121, web 5193) and a headless browser through all three ways in |

@@ -1,0 +1,86 @@
+/* ---------- The summary shown before trips are moved to another stop pattern ---------- */
+.move-trips {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.move-trips:focus {
+  outline: none;
+}
+
+.move-trips h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.move-trips h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.move-trips p {
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
+
+.move-trips-part {
+  margin-bottom: 12px;
+}
+
+.move-trips-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.move-trips-choice select {
+  width: 100%;
+}
+
+.move-trips-list {
+  max-height: 180px;
+  margin: 4px 0 6px;
+  padding: 6px 10px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.move-trips-list li + li {
+  margin-top: 3px;
+}
+
+.move-trips-indent {
+  margin: 2px 0 8px 24px;
+}
+
+.move-trips .timeline-check {
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+.move-trips-warn {
+  color: var(--warn);
+}
+
+.move-trips-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.move-trips-buttons.start {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+/* While a tick box is worked out again the last figures stay, greyed. */
+.move-trips-summary.working {
+  opacity: 0.55;
+}

@@ -83,6 +83,13 @@ interface AppState {
   placing: { name: string; pair: boolean; platforms: number } | null;
   /** Whether skipping a stop changes one trip or every trip with the same stopping pattern. */
   stopScope: 'trip' | 'pattern';
+  /** Trips picked on the trip diagram (Ctrl+click, or Shift and drag a box), to act on together. */
+  pickedTripIds: number[];
+  /**
+   * Trips about to be moved to another stop pattern, while the summary of the move is open: the
+   * stop pattern is null until one is chosen there.
+   */
+  moveTrips: { tripIds: number[]; patternId: number | null } | null;
 
   /** The simulation library for the chosen day, refreshed while a run is going. */
   simRuns: SimRun[];
@@ -185,6 +192,8 @@ export const useStore = create<AppState>((set) => ({
   closingOnly: null,
   placing: null,
   stopScope: 'trip',
+  pickedTripIds: [],
+  moveTrips: null,
   simRuns: [],
   simRunId: null,
   simScreen: null,

@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Sql } from '@gtfs-editor/gtfs/db';
 import { closureRoutes } from './edits/closure/routes.ts';
 import { reshapeRoutes } from './edits/reshape/routes.ts';
+import { moveTripsRoutes } from './edits/move-trips/routes.ts';
 import { deleteStopRoutes } from './edits/delete-stop.ts';
 import { scheduleRoutes } from './schedule-routes.ts';
 import { lineRoutes } from './line-routes.ts';
@@ -205,6 +206,7 @@ export function registerScenarioRoutes(app: FastifyInstance, sql: Sql) {
   deleteStopRoutes(app, sql, { loadScenario, idParam: idParam as never, deps: deleteStopDeps });
   scheduleRoutes(app, sql);
   reshapeRoutes(app, sql);
+  moveTripsRoutes(app, sql);
   lineRoutes(app, sql);
   stopSearchRoutes(app, sql);
   copyRoutes(app, sql);

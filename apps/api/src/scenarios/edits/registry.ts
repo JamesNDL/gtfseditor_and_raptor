@@ -17,6 +17,7 @@ import { editDuplicateLine } from './duplicate-line.ts';
 import { editHeadway } from './headway.ts';
 import { editLineFrequency } from './line-frequency.ts';
 import { editMoveToVehicle } from './move-to-vehicle.ts';
+import { editMoveTrips } from './move-trips.ts';
 import { editReplan } from './replan.ts';
 import { editReshape } from './reshape.ts';
 import { editSetPlatform } from './set-platform.ts';
@@ -44,6 +45,7 @@ const EDIT_KINDS = {
   setPlatform: editSetPlatform,
   replan: editReplan,
   moveToVehicle: editMoveToVehicle,
+  moveTrips: editMoveTrips,
   addTrip: editAddTrip,
   addCall: editAddCall,
   close: (tx: Tx, sc: Scenario, seq: number, b: CloseBody) =>

@@ -1,5 +1,5 @@
 // Writing a planned reshape into the scenario, and how much it changes a typical trip's time.
-import { retime, type OldCall } from '@gtfs-editor/core';
+import { retime, type NewCall, type OldCall } from '@gtfs-editor/core';
 import type { Sql } from '@gtfs-editor/gtfs/db';
 import { fail } from '../../../http.ts';
 import type { Scenario } from '../../engine.ts';
@@ -14,7 +14,8 @@ const median = (values: number[]) => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
-interface OldRow extends OldCall {
+/** One call of a trip as it is now, with its place in the trip. */
+export interface OldRow extends OldCall {
   seq: number;
 }
 
@@ -85,6 +86,13 @@ export async function applyReshape(
     tag?: string;
     routeId?: number;
     join?: JoinedPattern | null;
+    /**
+     * Moving trips to another stop pattern: the calls each trip is rebuilt from (the stops it really
+     * calls at, in the order of `plan.oldStops`), and its times over the new stops, worked out trip
+     * by trip.
+     */
+    calls?: Map<number, OldRow[]>;
+    timesOf?: (old: OldRow[]) => NewCall[];
   } = {},
 ) {
   const routeId = options.routeId ?? plan.routeId;
@@ -110,7 +118,7 @@ export async function applyReshape(
             ${`reshape-${sc.id}-${seq}-${part}`}, ${sc.id}, ${seq})
     returning id`;
 
-  const calls = await loadCalls(tx, plan.tripIds);
+  const calls = options.calls ?? (await loadCalls(tx, plan.tripIds));
   for (const id of plan.tripIds) {
     if ((calls.get(id)?.length ?? 0) !== plan.oldStops.length)
       throw fail(
@@ -143,7 +151,7 @@ export async function applyReshape(
   const changes: number[] = [];
   for (const oldId of plan.tripIds) {
     const old = calls.get(oldId)!;
-    const next = retime(old, plan.keptAt, plan.sections, timing(plan));
+    const next = options.timesOf?.(old) ?? retime(old, plan.keptAt, plan.sections, timing(plan));
     const newId = idMap[oldId];
     next.forEach((c, i) => {
       col.trip.push(newId);

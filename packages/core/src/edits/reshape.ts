@@ -94,7 +94,13 @@ export function retime(
   old: OldCall[],
   keptAt: number[],
   sections: ReshapeSection[],
-  options: { dwellSecs: number; skipPenaltySecs: number; anchor?: 'kept' | 'start' },
+  options: {
+    dwellSecs: number;
+    skipPenaltySecs: number;
+    anchor?: 'kept' | 'start';
+    /** The stop time at each new stop that has none of its own to keep, in place of `dwellSecs`. */
+    dwellAt?: number[];
+  },
 ): NewCall[] {
   const n = keptAt.length;
   const lastOld = old.length - 1;
@@ -128,7 +134,9 @@ export function retime(
     if (i === 0 || i === n - 1) return 0;
     const a = keptAt[i];
     // A stop that used to be the end of the line has no stop time of its own to keep.
-    return a > 0 && a < lastOld ? Math.max(0, old[a].dep - old[a].arr) : options.dwellSecs;
+    return a > 0 && a < lastOld
+      ? Math.max(0, old[a].dep - old[a].arr)
+      : (options.dwellAt?.[i] ?? options.dwellSecs);
   };
 
   const arr = new Array<number>(n).fill(0);
