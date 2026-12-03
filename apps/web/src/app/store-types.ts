@@ -47,7 +47,7 @@ export interface Builder {
     replacing: number | null;
     /** When the first stop changes: trips keep the time they leave it, not their times at the unchanged stops. */
     keepStart: boolean;
-    /** Work out the line's vehicles again with the change, so that none leaves before it arrives. */
+    /** Move the trips their vehicle can no longer run after the change to another vehicle. */
     replan: boolean;
     /** Points the path has been pulled through on the map, and the stops (their ids, joined) they were set for. */
     via: ViaPoint[];
