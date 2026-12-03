@@ -111,7 +111,8 @@ try {
       );
       return { trips, clashes, vehicles: new Set(trips.map((t) => t.vehicleDayId)).size };
     };
-    const tripsBefore = (await onLine()).trips.length;
+    const asPublished = (await onLine()).trips;
+    const tripsBefore = asPublished.length;
 
     const kept = await edit(longer);
     assert.equal(kept.status, 200, JSON.stringify(kept.body));
@@ -134,6 +135,26 @@ try {
       'and every trip has a vehicle',
     );
     assert.ok(now.vehicles >= left.vehicles, 'longer trips do not take fewer vehicles');
+    // Only trips whose vehicle can no longer run them are moved: the trips the change did not
+    // touch stay on the vehicles they had. (Found by the owner on 3 Dec: B1, which shares most of
+    // its buses with other lines, was said to add 75 vehicles.)
+    const untouched = asPublished.filter((t) => t.patternId !== main.id);
+    assert.ok(untouched.length > 0, 'the line has trips the change does not touch');
+    for (const t of untouched) {
+      const same = now.trips.find((x) => x.id === t.id);
+      assert.ok(same, `trip ${t.id}, which was not changed, is still the same trip`);
+      assert.equal(same.vehicleDayId, t.vehicleDayId, `and trip ${t.id} is on the vehicle it had`);
+    }
+    const stayed = asPublished
+      .filter((t) => t.patternId === main.id)
+      .filter((t) => {
+        const copy = now.trips.find((x) => x.id === replanned.body.idMap[t.id]);
+        return copy && copy.vehicleDayId === t.vehicleDayId;
+      }).length;
+    assert.ok(
+      now.vehicles - left.vehicles < asPublished.length - untouched.length,
+      'fewer vehicles are added than trips were changed',
+    );
     const head = await sc.head();
     await sc.undo();
     assert.equal(
@@ -144,7 +165,7 @@ try {
     assert.equal((await onLine()).clashes.length, 0);
     while ((await sc.head()) > before) await sc.undo();
     step(
-      `a longer route with its vehicles worked out again: ${left.clashes.length} clashes without, none with; ${left.vehicles} vehicles became ${now.vehicles}`,
+      `a longer route with its vehicles worked out again: ${left.clashes.length} clashes without, none with; ${left.vehicles} vehicles became ${now.vehicles}; ${stayed} changed trips stayed on their vehicle`,
     );
   }
 

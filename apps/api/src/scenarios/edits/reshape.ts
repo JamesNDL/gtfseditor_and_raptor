@@ -47,7 +47,7 @@ export interface ReshapeBody {
   via?: { after: number; lon: number; lat: number }[];
   /** New stretches follow the other direction's path, turned round. */
   likeOtherWay?: boolean;
-  /** The line's vehicles are worked out again with the change, so none is asked to leave before it arrives. */
+  /** Trips their vehicle can no longer run after the change are moved to another vehicle, or a new one. */
   replan?: boolean;
   /** Only these trips of the stop pattern change. With `bothWays`, so do the trips their vehicles run next. */
   tripIds?: number[];
@@ -92,19 +92,16 @@ export async function editReshape(tx: Tx, sc: Scenario, seq: number, body: Resha
   );
   const other =
     body.bothWays === false ? null : await planOtherWay(tx, sc, plan, options, reshapeDeps);
-  // Trips whose vehicles are to be worked out again are made without one.
-  const fleet = { keepVehicle: body.replan !== true };
   const joinFor = async (p: typeof plan) =>
     options.via.length ? null : await patternToJoin(tx, sc, p);
+  // Every trip is rebuilt on the vehicle it had.
   const done = await applyReshape(tx, sc, seq, plan, 0, reshapeDeps, {
-    ...fleet,
     join: await joinFor(plan),
   });
   const idMap = { ...done.idMap };
   let otherNote = '';
   if (other && 'plan' in other) {
     const back = await applyReshape(tx, sc, seq, other.plan, 1, reshapeDeps, {
-      ...fleet,
       join: await joinFor(other.plan),
     });
     Object.assign(idMap, back.idMap);
@@ -112,13 +109,8 @@ export async function editReshape(tx: Tx, sc: Scenario, seq: number, body: Resha
   } else if (other && 'reason' in other) {
     otherNote = `. The other direction is unchanged: ${other.reason}`;
   }
-  let fleetNote = '';
-  if (body.replan === true) {
-    const rebuilt = Object.values(idMap);
-    const again = await replanAfterReshape(tx, sc, seq, plan.routeId, rebuilt, reshapeDeps);
-    Object.assign(idMap, again.idMap);
-    fleetNote = again.note;
-  }
+  const fleetNote =
+    body.replan === true ? (await replanAfterReshape(tx, sc, seq, Object.values(idMap))).note : '';
   const stretches = describeNewStretches(plan);
   const count =
     done.trips < plan.ofTrips

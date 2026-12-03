@@ -121,14 +121,14 @@ export function ReshapePanel() {
           </label>
           <label
             className="timeline-check"
-            title="Longer or shorter trips can leave a vehicle's next trip starting before it arrives. With this on, the line's trips are put onto vehicles afresh as part of the change, which may take more or fewer vehicles; the timetable is not touched. Without it each trip stays on its vehicle."
+            title="A changed trip may end later, or somewhere else, so that its vehicle cannot run its next trip. With this on, only those trips are moved: to a vehicle of the line with spare time, or to a new one. Every other trip stays on its vehicle, and the timetable is not touched. Without it every trip stays on its vehicle, and the ones that no longer fit show as clashes."
           >
             <input
               type="checkbox"
               checked={reshape.replan}
               onChange={(e) => option({ replan: e.target.checked })}
             />
-            Work out the line's vehicles again
+            Move trips their vehicle can no longer run
           </label>
           {roads && (
             <PathChoices
