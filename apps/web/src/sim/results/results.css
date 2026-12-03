@@ -20,6 +20,15 @@
   min-width: 0;
 }
 
+/* Full screen: over the map, the top bar and every panel, but under the windows that ask something. */
+.results.full-window {
+  position: fixed;
+  inset: 10px;
+  z-index: 25;
+  width: auto;
+  min-width: 0;
+}
+
 .results-head {
   flex: none;
   display: flex;

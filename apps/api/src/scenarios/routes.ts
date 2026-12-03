@@ -9,6 +9,7 @@ import { deleteStopRoutes } from './edits/delete-stop.ts';
 import { scheduleRoutes } from './schedule-routes.ts';
 import { lineRoutes } from './line-routes.ts';
 import { stopSearchRoutes } from './stop-search.ts';
+import { copyRoutes } from './copy.ts';
 import { closureDeps, deleteStopDeps } from './edits/deps.ts';
 import { isEditKind, runEdit, type EditRequest } from './edits/registry.ts';
 import { describeMethod, linePath } from '../routing/roads.ts';
@@ -206,6 +207,7 @@ export function registerScenarioRoutes(app: FastifyInstance, sql: Sql) {
   reshapeRoutes(app, sql);
   lineRoutes(app, sql);
   stopSearchRoutes(app, sql);
+  copyRoutes(app, sql);
 
   /** Stops this scenario added, as GeoJSON for the map. */
   app.get('/api/scenarios/:id/stops', async (req) =>

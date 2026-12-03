@@ -1,6 +1,7 @@
 // End-to-end check of the scenario engine against a running API and an imported baseline.
 // Usage: node apps/api/test/scenarios.e2e.mjs   (needs `npm run dev` or the API running on :3001)
 import assert from 'node:assert/strict';
+import { checkCopy } from './scenario-copy-check.mjs';
 
 const API = process.env.API ?? 'http://localhost:3001';
 const get = async (path) => {
@@ -1543,6 +1544,9 @@ try {
   await get(`/api/patterns/${pattern.id}/stringline${q}&others=0`);
   await get(`/api/routes/${t1.id}/vehicles${q}`);
   step('timeline queries');
+  step(
+    `a copy matches the scenario, looked at ${await checkCopy(S, { get, send })} times on the way back through its changes`,
+  );
 } finally {
   await send('DELETE', `/api/scenarios/${S}`);
 }
@@ -1780,6 +1784,9 @@ try {
     info = await get(`/api/scenarios/${R}`);
     assert.equal(info.stats.trips, info.stats.baselineTrips);
     assert.equal(info.stats.vehicles, info.stats.baselineVehicles);
+    step(
+      `a copy matches the scenario, looked at ${await checkCopy(R, { get, send })} times on the way back through its changes`,
+    );
   } finally {
     await send('DELETE', `/api/scenarios/${R}`);
   }
@@ -2107,6 +2114,9 @@ try {
     assert.deepEqual((await get(`/api/scenarios/${D}`)).stats, published.stats);
     assert.equal((await get(`/api/scenarios/${D}/deleted-stops`)).features.length, 0);
     step('deletions undone: the scenario is the published timetable again');
+    step(
+      `a copy matches the scenario, looked at ${await checkCopy(D, { get, send })} times on the way back through its changes`,
+    );
   } finally {
     await send('DELETE', `/api/scenarios/${D}`);
   }

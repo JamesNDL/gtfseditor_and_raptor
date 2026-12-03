@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  copyScenario,
   deleteScenario,
   loadScenarios,
   renameScenario,
@@ -9,7 +10,7 @@ import {
 import { useStore } from '../app/store.ts';
 import './scenarios.css';
 
-/** Every scenario of the chosen day in one place: open, rename, delete. */
+/** Every scenario of the chosen day in one place: open, rename, copy, delete. */
 export function ScenarioManager() {
   const open = useStore((s) => s.scenariosOpen);
   const scenarios = useStore((s) => s.scenarios);
@@ -44,8 +45,9 @@ export function ScenarioManager() {
           <div>
             <h2>Scenarios</h2>
             <div className="muted small">
-              {scenarios.length} scenario{scenarios.length === 1 ? '' : 's'} of this day. Deleting
-              one cannot be undone. The published timetable is never changed.
+              {scenarios.length} scenario{scenarios.length === 1 ? '' : 's'} of this day. A copy
+              starts with the same changes and is then changed on its own. Deleting one cannot be
+              undone. The published timetable is never changed.
             </div>
           </div>
           <button
@@ -84,6 +86,7 @@ function Row({
   const set = useStore((s) => s.set);
   const [name, setName] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [copying, setCopying] = useState(false);
   const save = () => {
     if (name !== null && name.trim() && name.trim() !== scenario.name)
       void act(renameScenario(scenario.id, name.trim()));
@@ -137,6 +140,17 @@ function Row({
         )}
         <button className="button small-button" onClick={() => setName(scenario.name)}>
           Rename
+        </button>
+        <button
+          className="button small-button"
+          disabled={copying}
+          title="Make a new scenario with the same changes, and open it. Its simulation runs are not copied."
+          onClick={() => {
+            setCopying(true);
+            void act(copyScenario(scenario.id)).then(() => setCopying(false));
+          }}
+        >
+          {copying ? 'Copying…' : 'Copy'}
         </button>
         {!deleting ? (
           <button className="button small-button" onClick={() => setDeleting(true)}>

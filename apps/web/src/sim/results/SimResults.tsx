@@ -54,6 +54,8 @@ export function SimResults() {
   const update = (partial: Partial<typeof state>) =>
     set({ simResults: { ...useStore.getState().simResults, ...partial } });
   const shown = state.open && run !== null && run.state === 'done';
+  // Folded away wins: something chosen to look at on the map folds the window, full screen or not.
+  const full = state.full && !state.small;
 
   const overview = useResults<Overview>(shown ? resultsUrl(run.id, 'overview', state) : null);
   const lines = useResults<{ lines: LineRow[]; capacity?: Capacities }>(
@@ -65,7 +67,7 @@ export function SimResults() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (e.key === 'Escape' && !(target && ['INPUT', 'SELECT'].includes(target.tagName)))
-        update({ small: true });
+        update(full ? { full: false } : { small: true });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -77,7 +79,7 @@ export function SimResults() {
 
   return (
     <section
-      className={`panel results${state.small ? ' small-window' : ''}`}
+      className={`panel results${state.small ? ' small-window' : ''}${full ? ' full-window' : ''}`}
       aria-label="Simulation results"
     >
       <header className="results-head">
@@ -114,14 +116,28 @@ export function SimResults() {
             Open results
           </button>
         ) : (
-          <button
-            className="icon-button"
-            onClick={() => update({ small: true })}
-            title="Fold away to see the whole map (Esc)"
-            aria-label="Fold results away"
-          >
-            –
-          </button>
+          <>
+            <button
+              className="button small-button"
+              onClick={() => update({ full: !full })}
+              aria-pressed={full}
+              title={
+                full
+                  ? 'Back to the window beside the map (Esc)'
+                  : 'Fill the whole screen with the results, over the map'
+              }
+            >
+              {full ? 'Leave full screen' : 'Full screen'}
+            </button>
+            <button
+              className="icon-button"
+              onClick={() => update({ small: true })}
+              title={full ? 'Fold away to see the map' : 'Fold away to see the whole map (Esc)'}
+              aria-label="Fold results away"
+            >
+              –
+            </button>
+          </>
         )}
         <button
           className="icon-button"
