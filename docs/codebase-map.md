@@ -68,7 +68,7 @@ Status is **existing** for everything listed unless marked otherwise. Issues fou
 | `src/scenarios/edits/` one file per kind | `set-vehicle.ts`, `create-line.ts`, `line-frequency.ts`, `set-vehicle-type.ts`, `shift.ts`, `delete.ts`, `delete-line.ts`, `duplicate.ts`, `skip-stop.ts`, `headway.ts`, `add-stop.ts`, `set-platform.ts`, `replan.ts`, `move-to-vehicle.ts`, `add-trip.ts`, `add-call.ts`: each holds `editX` and its exported body type | engine, vehicles, describe, wording, platforms, stops-visible, assumptions | the kind's `editX` | e2e |
 | `src/scenarios/edits/assumptions.ts`, `deps.ts` | `SKIP_PENALTY` and `NEW_LINE`, figures assumed where the timetable has nothing to learn from; the helpers handed to closures and deleting a stop (`closureDeps`, `deleteStopDeps`) | engine, vehicles, clashes, reshape | `deps.ts` | e2e |
 | `src/scenarios/edits/reshape.ts` | `reshape` edits (`editReshape`, `ReshapeBody`, `reshapeDeps`). Also the one door to the files below for closures, new lines and the preview routes, which import from here | engine, assumptions, reshape/ | `editReshape` | `core/edits/reshape.test.ts`, e2e |
-| `src/scenarios/edits/reshape/` | `plan.ts` works out a reshape (`planReshape`); `apply.ts` writes it (`applyReshape`, `typicalChange`); `other-way.ts` carries it to the other direction (`planOtherWay`); `stops.ts` loads stops and finds the stop across the road and a station's platform; `describe.ts` the summary words; `types.ts` the plan, options and deps types | routing, engine, stops-visible, core/edits/reshape | `plan.ts` | `core/edits/reshape.test.ts`, e2e |
+| `src/scenarios/edits/reshape/` | `plan.ts` works out a reshape (`planReshape`); `apply.ts` writes it (`applyReshape`, `typicalChange`); `other-way.ts` carries it to the other direction (`planOtherWay`); `stops.ts` loads stops and finds the stop across the road and a station's platform; `describe.ts` the summary words; `some-trips.ts` a change for only some trips: the picked trips, the trips their vehicles run next, and a stop pattern the trips can join; `types.ts` the plan, options and deps types | routing, engine, stops-visible, core/edits/reshape | `plan.ts` | `core/edits/reshape.test.ts`, e2e |
 | `src/scenarios/edits/closure.ts` | `close` edits (`editClose`): whole line, drawn cut, road, part of the day. Re-exports `CloseBody` and `ClosureDeps` | reshape, closure/ | `editClose` | e2e |
 | `src/scenarios/edits/closure/` | The closure's parts: `plan.ts` (`planClosure`: the closed area, the lines that cross it, and what happens to each; over 300 lines until it is split in a later ticket), `routes.ts` (`closureRoutes`: the preview and the closures a scenario has made), `types.ts` (`CloseBody`, `ClosureDeps` and the plan's types), `wording.ts` (names, times and counts in the label and summary) | reshape, routing, engine | `planClosure` | e2e |
 | `src/scenarios/edits/delete-stop.ts` | `deleteStop` edits (`editDeleteStop`, `DeleteStopBody`), the preview and the deleted-stops map routes (`deleteStopRoutes`) | engine, delete-stop/ | `editDeleteStop` | `core/edits/delete-stop.test.ts`, e2e |
@@ -210,7 +210,7 @@ apps/web/src/
     builder.ts      picking stops (shared by new-line and reshape)
     NewStopTool.tsx
     new-line/       NewLinePanel.tsx
-    reshape/        ReshapePanel.tsx
+    reshape/        ReshapePanel.tsx, WhichTrips.tsx, PatternChoice.tsx
     closures/       ClosurePanel.tsx
   inspector/        as now: RoutePanel, TripPanel, StationPanel, DeleteStop, TripEditTools…, inspector.css
   catalogue/        FleetPanel.tsx → CataloguePanel.tsx (the vehicle catalogue), catalogue.css
@@ -252,7 +252,7 @@ apps/api/src/
       add-stop.ts (from stops.ts), delete-stop.ts, closure.ts (from closures.ts),
       closure/ (plan.ts, routes.ts, types.ts, wording.ts),
       set-platform.ts, replan.ts, move-to-vehicle.ts, add-trip.ts, add-call.ts (from schedule.ts)
-      reshape/      plan.ts, apply.ts, other-way.ts, stops.ts, describe.ts, types.ts
+      reshape/      plan.ts, apply.ts, other-way.ts, stops.ts, describe.ts, types.ts, some-trips.ts
       delete-stop/  plan.ts, describe.ts, assumptions.ts, types.ts
   catalogue/        routes.ts: the vehicle catalogue routes (was fleet.ts)
   export/           routes.ts (was export.ts)

@@ -3,6 +3,7 @@ import { retime, type OldCall } from '@gtfs-editor/core';
 import type { Sql } from '@gtfs-editor/gtfs/db';
 import { fail } from '../../../http.ts';
 import type { Scenario } from '../../engine.ts';
+import type { JoinedPattern } from './some-trips.ts';
 import type { ReshapeDeps, ReshapePlan } from './types.ts';
 
 const tidyName = (name: string) => name.replace(/,.*$/, '').replace(/ Station$/, '');
@@ -64,7 +65,10 @@ export async function firstStopShift(
   return { name, shiftSecs: calls[0].dep - old[0].dep };
 }
 
-/** Writes a planned reshape into the scenario: a new path, a new stop pattern, and every trip rebuilt. */
+/**
+ * Writes a planned reshape into the scenario: a new path, a new stop pattern, and every trip of the
+ * plan rebuilt. With `join` the trips go onto that stop pattern and its path, and none is made.
+ */
 export async function applyReshape(
   tx: Sql,
   sc: Scenario,
@@ -76,20 +80,31 @@ export async function applyReshape(
    * A closure that splits trips in two rebuilds the same trips twice; the tag keeps their ids apart.
    * `routeId` puts the new stop pattern and its trips on another line: a part of the original.
    */
-  options: { keepVehicle?: boolean; tag?: string; routeId?: number } = {},
+  options: {
+    keepVehicle?: boolean;
+    tag?: string;
+    routeId?: number;
+    join?: JoinedPattern | null;
+  } = {},
 ) {
   const routeId = options.routeId ?? plan.routeId;
   const last = plan.stops[plan.stops.length - 1];
   const terminusChanged = last.id !== plan.oldStops[plan.oldStops.length - 1].id;
   const headsign = terminusChanged ? tidyName(last.name) : plan.headsign;
   const wkt = `LINESTRING(${plan.coords.map((p) => `${p[0]} ${p[1]}`).join(',')})`;
-  const [shape] = await tx`
+  const join = options.join ?? null;
+  const stopIds = plan.stops.map((s) => s.id);
+  const stopDist = join ? join.stopDist : plan.stopDist;
+  const [shape] = join
+    ? [{ id: join.shapeId }]
+    : await tx`
     insert into shapes (baseline_id, gtfs_id, geom, length_m, dists, scenario_id, created_edit)
     values (${plan.baselineId}, ${`RESHAPE-${sc.id}-${seq}-${part}`}, ST_GeomFromText(${wkt}, 4326),
             ${plan.lineDist[plan.lineDist.length - 1]}, ${plan.lineDist}::float8[], ${sc.id}, ${seq})
     returning id`;
-  const stopIds = plan.stops.map((s) => s.id);
-  const [pattern] = await tx`
+  const [pattern] = join
+    ? [{ id: join.id }]
+    : await tx`
     insert into patterns (baseline_id, route_id, direction_id, shape_id, headsign, stop_ids, trip_count, key, scenario_id, created_edit)
     values (${plan.baselineId}, ${routeId}, ${plan.direction}, ${shape.id}, ${headsign}, ${stopIds}::bigint[], 0,
             ${`reshape-${sc.id}-${seq}-${part}`}, ${sc.id}, ${seq})
@@ -136,7 +151,7 @@ export async function applyReshape(
       col.stop.push(stopIds[i]);
       col.arr.push(c.arr);
       col.dep.push(c.dep);
-      col.dist.push(plan.stopDist[i]);
+      col.dist.push(stopDist[i]);
       col.pickup.push(c.pickup);
       col.dropOff.push(c.dropOff);
       col.oldTrip.push(c.carried ? oldId : -1);
@@ -162,5 +177,11 @@ export async function applyReshape(
            first_stop_id = ${stopIds[0]}, last_stop_id = ${stopIds[stopIds.length - 1]},
            headsign = case when ${terminusChanged} then ${headsign} else t.headsign end
     from unnest(${ids}::bigint[], ${starts}::int[], ${ends}::int[]) as u(id, s, e) where t.id = u.id`;
-  return { idMap, patternId: pattern.id as number, trips: ids.length, changeSecs: median(changes) };
+  return {
+    idMap,
+    patternId: pattern.id as number,
+    trips: ids.length,
+    changeSecs: median(changes),
+    joined: join !== null,
+  };
 }

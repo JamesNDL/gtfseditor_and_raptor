@@ -9,6 +9,7 @@ import { firstStopShift, typicalChange } from './apply.ts';
 import { describeChange, describeNewStretches, describeStops } from './describe.ts';
 import { planOtherWay } from './other-way.ts';
 import { planReshape } from './plan.ts';
+import { patternToJoin } from './some-trips.ts';
 import type { ReshapePlan } from './types.ts';
 
 export function reshapeRoutes(app: FastifyInstance, sql: Sql) {
@@ -46,6 +47,10 @@ export function reshapeRoutes(app: FastifyInstance, sql: Sql) {
       added: p.added,
       removed: p.removed,
       trips: p.tripIds.length,
+      // More than `trips` when only some trips were picked.
+      ofTrips: p.ofTrips,
+      // The trips join a stop pattern that already runs these stops, and no new one is made.
+      joins: !options.via.length && (await patternToJoin(sql, sc, p)) !== null,
       change: describeChange(await typicalChange(sql, p)),
       what: describeStops(p),
     });

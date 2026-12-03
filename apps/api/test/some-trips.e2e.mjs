@@ -125,7 +125,7 @@ try {
     // The trip each trip's vehicle runs next on this line, where it goes the other way.
     const nextOf = (t) => {
       const day = byVehicle.get(t.vehicleDayId) ?? [];
-      const next = day[day.indexOf(t) + 1];
+      const next = day[day.findIndex((x) => x.id === t.id) + 1];
       return next && next.direction !== t.direction ? next : null;
     };
     const withNext = mine.filter((t) => nextOf(t));

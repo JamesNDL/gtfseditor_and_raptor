@@ -1,25 +1,18 @@
 import { useApi, type RouteDetail } from '../../shared/api-client.ts';
 import { isRoadMode, startReshape } from '../builder.ts';
-import { Badge, fmt, shortStop } from '../../shared/ui/parts.tsx';
+import { Badge, fmt } from '../../shared/ui/parts.tsx';
 import { NewStopTool } from '../NewStopTool.tsx';
 import { applyEdit } from '../../scenarios/scenario-client.ts';
 import { useStore } from '../../app/store.ts';
 import { StopList } from './StopList.tsx';
 import { TripTimes } from './TripTimes.tsx';
 import { viaOf } from '../path-via.ts';
+import { INSERT_AT } from './insert-at.ts';
 import { PathChoices } from './PathChoices.tsx';
+import { PatternChoice } from './PatternChoice.tsx';
+import { WhichTrips } from './WhichTrips.tsx';
 import { useReshapePreview } from './use-reshape-preview.ts';
 import '../editing.css';
-
-const INSERT_AT = [
-  {
-    id: 'best',
-    label: 'Where it fits',
-    title: 'A clicked stop joins the line where it adds the least distance',
-  },
-  { id: 'end', label: 'At the end', title: 'A clicked stop becomes the new last stop' },
-  { id: 'start', label: 'At the start', title: 'A clicked stop becomes the new first stop' },
-] as const;
 
 /** Shown while a stop pattern's stops are being changed: add, remove, move or replace stops. */
 export function ReshapePanel() {
@@ -32,8 +25,10 @@ export function ReshapePanel() {
 
   const stopKey = builder ? builder.stops.map((s) => s.id).join(',') : '';
   const roads = !!builder && isRoadMode(builder.modeId);
+  // Only some trips, and none ticked yet: there is nothing to work out.
+  const noneTicked = reshape?.tripIds?.length === 0;
   const request =
-    reshape && builder
+    reshape && builder && !noneTicked
       ? JSON.stringify({
           patternId: reshape.patternId,
           stopIds: builder.stops.map((s) => s.id),
@@ -43,6 +38,7 @@ export function ReshapePanel() {
           keepStart: reshape.keepStart,
           via: roads ? viaOf(builder) : [],
           likeOtherWay: roads && reshape.likeOtherWay,
+          ...(reshape.tripIds && { tripIds: reshape.tripIds }),
         })
       : null;
 
@@ -76,34 +72,24 @@ export function ReshapePanel() {
           </div>
         </div>
 
-        {r && r.patterns.length > 1 && (
-          <div className="form">
-            <label className="form-wide">
-              <span>Which trips (this line runs {r.patterns.length} stop patterns)</span>
-              <select
-                className="day-select"
-                value={reshape.patternId}
-                onChange={(e) =>
-                  void startReshape(
-                    {
-                      id: reshape.routeId,
-                      name: builder.name,
-                      modeId: builder.modeId,
-                      color: builder.color,
-                    },
-                    Number(e.target.value),
-                  )
-                }
-              >
-                {r.patterns.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {shortStop(p.firstStop)} → {shortStop(p.lastStop)} · {p.stopCount} stops ·{' '}
-                    {fmt(p.tripCount)} trips
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+        {r && (
+          <PatternChoice
+            route={r}
+            patternId={reshape.patternId}
+            onPattern={(patternId) =>
+              void startReshape(
+                {
+                  id: reshape.routeId,
+                  name: builder.name,
+                  modeId: builder.modeId,
+                  color: builder.color,
+                },
+                patternId,
+                reshape.tripIds !== null,
+              )
+            }
+            onStops={(stops) => update({ stops, reshape: { ...reshape, replacing: null } })}
+          />
         )}
 
         <section>
@@ -128,7 +114,9 @@ export function ReshapePanel() {
               checked={reshape.bothWays}
               onChange={(e) => option({ bothWays: e.target.checked })}
             />
-            Change the other direction to match
+            {reshape.tripIds
+              ? 'Also change the trip each of these vehicles runs next'
+              : 'Change the other direction to match'}
           </label>
           <label
             className="timeline-check"
@@ -176,15 +164,28 @@ export function ReshapePanel() {
           )}
         </section>
 
+        <WhichTrips
+          routeId={reshape.routeId}
+          patternId={reshape.patternId}
+          tripIds={reshape.tripIds}
+          onChange={(tripIds) => option({ tripIds })}
+        />
+
         <section className="reshape-preview">
           <h3>What this does</h3>
-          {!changed ? (
+          {noneTicked ? (
+            <p className="muted">Nothing yet. Tick the trips to change, above.</p>
+          ) : !changed ? (
             <p className="muted">Nothing yet. The line is as published.</p>
           ) : preview ? (
             <>
               <p>
-                {preview.what} on {fmt(preview.trips)} trip{preview.trips === 1 ? '' : 's'};{' '}
-                {preview.change}.
+                {preview.what} on {fmt(preview.trips)}
+                {preview.trips < preview.ofTrips
+                  ? ` of ${fmt(preview.ofTrips)} trips`
+                  : ` trip${preview.trips === 1 ? '' : 's'}`}
+                ; {preview.change}.
+                {preview.joins && ' They join the stop pattern that already runs these stops.'}
                 {preview.stretches && (
                   <span className="muted">
                     {' '}
@@ -219,7 +220,10 @@ export function ReshapePanel() {
                   Trips keep their times at the first stop that has not changed.
                 </p>
               )}
-              <p className="muted small">Other stop patterns of this line are not touched.</p>
+              <p className="muted small">
+                {reshape.tripIds ? 'The trips not ticked, and other' : 'Other'} stop patterns of
+                this line, are not touched.
+              </p>
             </>
           ) : (
             <p className="muted">{working ? 'Working it out ...' : (hint ?? '')}</p>

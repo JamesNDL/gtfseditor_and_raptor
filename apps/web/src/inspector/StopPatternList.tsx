@@ -6,8 +6,9 @@ import type { RouteDetail } from '../shared/api-client.ts';
 import { fmt, shortStop } from '../shared/ui/parts.tsx';
 
 /**
- * A line's stop patterns. While editing, a row opens its stop pattern in Change route, and
- * "Delete" takes the stop pattern's trips out of the scenario after asking.
+ * A line's stop patterns. While editing, a row opens its stop pattern in Change route, "Copy"
+ * opens it there to make a copy for some of its trips, and "Delete" takes the stop pattern's trips
+ * out of the scenario after asking.
  */
 export function StopPatternList({ route, editing }: { route: RouteDetail; editing: boolean }) {
   const busy = useStore((s) => s.editBusy);
@@ -70,14 +71,24 @@ export function StopPatternList({ route, editing }: { route: RouteDetail; editin
                 </button>
               </span>
             ) : (
-              <button
-                className="skip-button always"
-                title="Take this stop pattern and its trips out of the scenario"
-                aria-label={`Delete the stop pattern ${label}`}
-                onClick={() => setDeleting(p.id)}
-              >
-                Delete
-              </button>
+              <>
+                <button
+                  className="skip-button always"
+                  title="Make a copy of this stop pattern for some of its trips: change the copy's stops, then tick the trips that run it"
+                  aria-label={`Copy the stop pattern ${label}`}
+                  onClick={() => void startReshape(line, p.id, true)}
+                >
+                  Copy
+                </button>
+                <button
+                  className="skip-button always"
+                  title="Take this stop pattern and its trips out of the scenario"
+                  aria-label={`Delete the stop pattern ${label}`}
+                  onClick={() => setDeleting(p.id)}
+                >
+                  Delete
+                </button>
+              </>
             )}
           </li>
         );

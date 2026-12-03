@@ -51,6 +51,8 @@ export interface ReshapeOptions {
   via?: ViaPoint[];
   /** New stretches follow the path of the line's other direction, turned round, where it passes both their ends. */
   likeOtherWay?: boolean;
+  /** Only these trips of the stop pattern change; the rest stay as they are. Every trip when not given. */
+  tripIds?: number[];
 }
 
 export interface StopRow {
@@ -94,8 +96,10 @@ export interface ReshapePlan {
   rerouted: number;
   /** True when a stretch had to stay out of a closed area and no way round was found. */
   blocked: boolean;
-  /** The trips that use the pattern, in departure order. */
+  /** The trips that change, in departure order: every trip of the pattern unless some were picked. */
   tripIds: number[];
+  /** How many trips the pattern has in all. */
+  ofTrips: number;
   /** Trips keep the time they leave the first stop, not their times at the unchanged stops. */
   keepStart: boolean;
 }

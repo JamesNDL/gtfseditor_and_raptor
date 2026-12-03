@@ -24,3 +24,4 @@ export * from './analysis/compare.ts';
 export * from './analysis/contours.ts';
 export * from './api/analysis.ts';
 export * from './analysis/ride-path.ts';
+export * from './edits/trip-pick.ts';
