@@ -16,6 +16,7 @@ const CHART: Record<Theme, typeof COLORS> = {
     warn: '#b87900',
     critical: '#c62828',
     highlight: '#111827',
+    picked: '#b8860b',
     block: '#d5dce6',
   },
 };

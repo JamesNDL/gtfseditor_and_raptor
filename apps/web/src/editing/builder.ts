@@ -133,12 +133,13 @@ interface PatternStops {
 
 /**
  * Starts changing the stops of one of a line's stop patterns. With `someTrips` it starts with no
- * trip ticked, to make a copy of the stop pattern for the trips that are then picked.
+ * trip ticked, to make a copy of the stop pattern for the trips that are then picked; given trip
+ * ids, it starts with those ticked.
  */
 export async function startReshape(
   route: { id: number; name: string; modeId: string; color: string },
   patternId: number,
-  someTrips = false,
+  someTrips: boolean | number[] = false,
 ) {
   const pattern = await getJson<PatternStops>(`/api/patterns/${patternId}/stops`);
   const previous = useStore.getState().builder?.reshape;
@@ -168,7 +169,7 @@ export async function startReshape(
         via: [],
         viaFor: '',
         likeOtherWay: false,
-        tripIds: someTrips ? [] : null,
+        tripIds: someTrips === false ? null : someTrips === true ? [] : someTrips,
       },
     },
   });

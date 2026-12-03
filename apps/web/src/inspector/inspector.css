@@ -263,14 +263,18 @@
 }
 
 /* A stop pattern while editing: the row opens it in Change route, with "Delete" beside it. */
+/* The stop pattern takes the whole width; its buttons sit on a line of their own beneath it. */
 .stop-pattern {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+  padding-bottom: 6px;
 }
 
 .stop-pattern .row {
-  flex: 1;
+  flex: 1 0 100%;
   min-width: 0;
   text-align: left;
 }
@@ -284,4 +288,22 @@
   display: flex;
   flex: none;
   gap: 6px;
+}
+
+/* "Move trips here" on a stop pattern: the line's other trips, to tick. */
+.move-here {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.move-here h4 {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.move-here .which-trips-list {
+  max-height: 160px;
 }

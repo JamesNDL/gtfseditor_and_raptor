@@ -5,6 +5,7 @@ import { VehicleTypePicker } from '../catalogue/CataloguePanel.tsx';
 import { applyEdit } from '../scenarios/scenario-client.ts';
 import { useStore } from '../app/store.ts';
 import { Tag } from '../shared/ui/parts.tsx';
+import { TripStopPattern } from './TripStopPattern.tsx';
 
 const NUDGES = [-300, -60, 60, 300];
 
@@ -114,6 +115,8 @@ export function TripEditTools({ trip }: { trip: TripDetail }) {
           Add
         </button>
       </div>
+
+      <TripStopPattern trip={trip} />
 
       <div className="edit-row">
         <span className="muted small">Skipping a stop applies to</span>

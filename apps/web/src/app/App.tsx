@@ -12,6 +12,7 @@ import { MapView } from '../map/MapView.tsx';
 import { useShownBasemap } from '../map/basemap-choice.ts';
 import { NewLinePanel } from '../editing/new-line/NewLinePanel.tsx';
 import { ReshapePanel } from '../editing/reshape/ReshapePanel.tsx';
+import { MoveTripsDialog } from '../editing/move-trips/MoveTripsDialog.tsx';
 import { loadScenarios, redo, selectScenario, undo } from '../scenarios/scenario-client.ts';
 import { ScenarioManager } from '../scenarios/ScenarioManager.tsx';
 import { SimLibrary } from '../sim/library/SimLibrary.tsx';
@@ -220,6 +221,7 @@ export function App() {
       <TimeBar key={`timebar-${theme}`} />
       <CataloguePanel />
       <ScenarioManager />
+      <MoveTripsDialog />
       <EditConfirm />
       <SimResults />
       <SimMapKey />

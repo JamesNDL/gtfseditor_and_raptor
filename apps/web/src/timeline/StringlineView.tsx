@@ -6,6 +6,7 @@ import { applyEdit } from '../scenarios/scenario-client.ts';
 import { peakText, stepAt, stepColor, useTripColours } from '../sim/loads.ts';
 import { useStore } from '../app/store.ts';
 import { COLORS, fitText, TimelineCanvas, type Env, type Hit } from './TimelineCanvas.tsx';
+import { togglePicked, tripsInBox } from './trips-in-box.ts';
 
 interface StringlineData {
   patternId: number;
@@ -179,6 +180,20 @@ export function StringlineView({ patternId, others }: { patternId: number; other
       }
     }
     ctx.globalAlpha = 1;
+    // Trips picked together: a yellow casing under their own colour.
+    if (env.pickedTripIds.size) {
+      for (const t of model.trips) {
+        if (!env.pickedTripIds.has(t.id) || t.max < env.viewStart || t.min > env.viewEnd) continue;
+        ctx.strokeStyle = COLORS.picked;
+        ctx.lineWidth = 5.5;
+        tracePath(env, t.calls);
+        ctx.stroke();
+        ctx.strokeStyle = model.color.get(t.routeId) ?? COLORS.muted;
+        ctx.lineWidth = 2;
+        tracePath(env, t.calls);
+        ctx.stroke();
+      }
+    }
     // The selected trip: a white casing under its own colour so it reads on any background.
     const selected = model.trips.find((t) => t.id === env.selectedTripId);
     if (selected) {
@@ -254,8 +269,39 @@ export function StringlineView({ patternId, others }: { patternId: number; other
       contentHeight="fit"
       render={render}
       hitTest={hitTest}
-      onHit={(hit) =>
-        hit.tripId !== undefined && open({ kind: 'trip', id: hit.tripId }, { replace: true })
+      onHit={(hit, keys) => {
+        if (hit.tripId === undefined) return;
+        const { pickedTripIds, set } = useStore.getState();
+        // Ctrl+click picks a trip of this line, or lets it go; a plain click opens one trip and
+        // lets go of the picked ones.
+        if (keys.ctrl && editing) {
+          if (model.trips.some((t) => t.id === hit.tripId && t.own))
+            set({ pickedTripIds: togglePicked(pickedTripIds, hit.tripId) });
+          return;
+        }
+        if (pickedTripIds.length) set({ pickedTripIds: [] });
+        open({ kind: 'trip', id: hit.tripId }, { replace: true });
+      }}
+      onBox={
+        editing
+          ? (box, env) => {
+              // Every trip of this line whose line passes through the box joins the picked trips.
+              const drawn = model.trips
+                .filter((t) => t.own && t.max >= env.viewStart && t.min <= env.viewEnd)
+                .map((t) => {
+                  const points: number[] = [];
+                  for (let i = 0; i < t.calls.length; i += 4) {
+                    const y = yOf(env, t.calls[i]);
+                    points.push(env.x(t.calls[i + 1]), y);
+                    if (t.calls[i + 2] !== t.calls[i + 1]) points.push(env.x(t.calls[i + 2]), y);
+                  }
+                  return { id: t.id, points };
+                });
+              const { pickedTripIds, set } = useStore.getState();
+              const found = tripsInBox(drawn, box).filter((id) => !pickedTripIds.includes(id));
+              if (found.length) set({ pickedTripIds: [...pickedTripIds, ...found] });
+            }
+          : undefined
       }
       onDragTrip={
         editing

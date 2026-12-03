@@ -56,7 +56,8 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *In code*: edit kind `reshape`, `apps/api/src/scenarios/edits/reshape.ts`; `apps/web/src/editing/reshape/`; pure logic in `packages/core/src/edits/reshape.ts`.
 - *Business rules*: it changes one stop pattern, and the other direction only when asked. Stretches between stops that did not change keep their path and each trip's own times; new stretches get a path and a run time. Each trip keeps its times at the first stop that has not changed; when the first stop itself changes, the owner chooses between that and keeping the time trips leave the first stop. A stop that moves counts as one removed and one added.
 - *Some trips only* (built 3 Dec 2026, D56): the change can be for only the trips ticked, picked by hand or by a rule (every second or third trip, between two times). They move to the new stop pattern and the rest stay. "The other direction" then means the trip each of those vehicles runs next. Trips whose new stops another stop pattern of the line already runs join it. "Copy" on a stop pattern starts this with no trip ticked.
-- *Related*: Stop pattern, Run time, Stop across the road.
+- *From a trip* (built 4 Dec 2026): "None of these: change the stops" on the trip panel opens it on the trip's stop pattern with that trip alone ticked.
+- *Related*: Stop pattern, Run time, Stop across the road, Move trips.
 
 **Clash**: something a scenario has made that cannot happen in real life, such as two trains at one platform at once or a vehicle starting its next trip before it has arrived. A clash is shown with a suggested fix; it never blocks an edit or an export.
 - *Also known as*: conflict (in code).
@@ -114,6 +115,12 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 **Mode**: the kind of service: train, metro, light rail, ferry, bus or coach.
 - *In code*: `modes` table.
 
+**Move trips** (BRD `move-trips-to-stop-pattern`, built 4 Dec 2026): to have one or more trips run another stop pattern their line already runs, in the same direction: an all-stops trip becomes an express, a full trip a short working.
+- *Do not confuse with*: moving a trip in time (edit kind `shift`), or to another vehicle (`moveToVehicle`).
+- *In code*: edit kind `moveTrips`, `apps/api/src/scenarios/edits/move-trips.ts` (decision D59); the summary is `apps/web/src/editing/move-trips/MoveTripsDialog.tsx`.
+- *Business rules*: only a stop pattern of the same line and direction that has trips and shares a stop with the trip. A moved trip keeps its times at the first stop it shares with the new stop pattern and on the stretches both run; everywhere else it takes the run times and stop times of the trip of the new stop pattern that leaves that first shared stop nearest in time. Stops are matched by station, so another platform of the same station is the same stop. A summary is shown first and nothing changes until it is applied; the move is one edit however many trips it holds. With "Also move the trip each of these vehicles runs next", that trip moves to the stop pattern of the other direction that calls at the same stops turned round, when the line has one.
+- *Related*: Stop pattern, Picked trips, Change route, Clash.
+
 **No road** (BRD `access-analysis` edge cases, built 26 Nov 2026): a sample point, or a point of interest, more than 500 m from a road a car may use, so with no car time. It has no access ratio and is left out of the lines of equal ratio, and is drawn as a hollow light grey point.
 - *In code*: status `noRoad` (`PairStatus` in `packages/core/src/analysis/ratio.ts`; `analysis_results.status`); the road router's `noRoad` and OSRM-shaped `NoSegment`; the distance is `ROUTER_ROAD_SNAP_METRES`.
 - *Business rules*: when a pair has neither a public transport journey nor a road, it counts as no service, not no road.
@@ -136,6 +143,12 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *Also known as*: day band.
 - *In code*: `DAY_BANDS` in `packages/core/src/time.ts`.
 - *Business rules*: a trip uses the run times of the part of the day it sets out in. The frequency editor uses its own bands (05:00 to 23:00), which are not these (to confirm).
+
+**Picked trips** (BRD `move-trips-to-stop-pattern`, built 4 Dec 2026): the trips chosen together on the trip diagram, by Ctrl+click or by holding Shift and dragging a box.
+- *Do not confuse with*: the one trip that is open (a plain click), or a *Pinned trip*.
+- *In code*: `pickedTripIds` in the app store; `apps/web/src/timeline/PickedTripsBar.tsx`.
+- *Business rules*: only trips of the line the diagram shows can be picked. A plain click, Esc, "Clear", an undo, and opening another line, day or scenario let them go. Today they can only be moved to another stop pattern.
+- *Related*: Trip diagram, Move trips.
 
 **Pinned trip**: a trip placed by hand. A frequency change leaves it where it is and spaces new trips around it.
 - *Also known as*: "placed by hand".
@@ -198,7 +211,8 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *Also known as*: pattern (in code).
 - *In code*: `patterns` table.
 - *Business rules*: a stop pattern with no trips left in a scenario is not listed. Built 1 Dec 2026 (BRD `duplicate-line`): it is opened in Change route from the line panel's "Stop patterns" tab, and can be deleted there, which takes its trips out of the scenario (edit kind `deletePattern`).
-- *Related*: Line, Trip, Change route.
+- *Moving trips between them* (built 4 Dec 2026, BRD `move-trips-to-stop-pattern`): trips can be moved to another stop pattern of their line and direction from the trip panel, the trip diagram, or "Move trips here" on the "Stop patterns" tab. See *Move trips*.
+- *Related*: Line, Trip, Change route, Move trips.
 
 **Traffic factor** (BRD `access-analysis`, built 26 Nov 2026): the number a free-flow driving time is multiplied by to allow for traffic, set for each part of the day. Starting values: 1.0 before 06:30 and after 19:00, 1.4 in the morning and evening peaks, 1.2 in the middle of the day.
 - *In code*: `trafficFactors` in `AnalysisSettings` (`packages/core/src/analysis/defaults.ts`); `trafficFactorAt` in `ratio.ts` picks the one for the departure time.
@@ -207,6 +221,11 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 **Trip**: one run of a vehicle along a line from its first stop to its last.
 - *In code*: `trips` table. Each scenario change makes a new trip row with a new id; the published id is kept before the `~`.
 - *Related*: Call, Vehicle day, Stop pattern.
+
+**Trip diagram**: the timeline that draws each trip of a line as a sloping line, with time across and the stops of one stop pattern down the side.
+- *Also known as*: stringline (in code), time-distance diagram.
+- *In code*: `apps/web/src/timeline/StringlineView.tsx`.
+- *Related*: Stop pattern, Picked trips.
 
 **Turn-back stop**: the stop where a trip that has been cut short now ends or starts, because its end stop was deleted or a closure cut the line.
 - *Business rules*: today, the next stop in from the old end (deleting) or the last stop before the closure (closures). BRD `trustworthy-edits` flags any turn-back stop where no published trip ends, as a **new end**.

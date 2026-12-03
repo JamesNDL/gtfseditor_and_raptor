@@ -5,6 +5,7 @@ import { formatSecs } from '@gtfs-editor/core';
 import { useEffect, useRef } from 'react';
 import { clock } from '../shared/clock.ts';
 import { useStore } from '../app/store.ts';
+import type { Box } from './trips-in-box.ts';
 
 export const COLORS = {
   text: '#e8ecf1',
@@ -17,6 +18,8 @@ export const COLORS = {
   critical: '#e5484d',
   /** The outline of whatever is selected, and the fill of a vehicle waiting between trips. */
   highlight: '#ffffff',
+  /** The casing of trips picked together on the trip diagram. */
+  picked: '#ffd60a',
   block: '#263243',
 };
 export const FONT = '11px Inter, "Segoe UI", system-ui, sans-serif';
@@ -42,6 +45,8 @@ export interface Env {
   pxPerSec: number;
   hoverTripId: number | null;
   selectedTripId: number | null;
+  /** Trips picked together (Ctrl+click, or Shift and drag a box). */
+  pickedTripIds: ReadonlySet<number>;
   /** Trip being dragged to a new time, and how far in seconds (snapped). */
   dragTripId: number | null;
   dragDelta: number;
@@ -69,7 +74,10 @@ interface Props {
   contentHeight: number | 'fit';
   render: (env: Env) => void;
   hitTest: (px: number, py: number, env: Env) => Hit | null;
-  onHit: (hit: Hit) => void;
+  /** A click on something. `ctrl` is true when Ctrl (or Cmd) was held: the click picks, it does not open. */
+  onHit: (hit: Hit, keys: { ctrl: boolean }) => void;
+  /** When given, holding Shift and dragging draws a box; called with the box when it is let go. */
+  onBox?: (box: Box, env: Env) => void;
   /** Scroll the rows so this offset is at the top; applied whenever the value changes. */
   scrollTo?: number;
   /** When given, trips can be dragged sideways; called with the trip and the shift in seconds. */
@@ -91,6 +99,7 @@ export function TimelineCanvas({
   render,
   hitTest,
   onHit,
+  onBox,
   scrollTo,
   onDragTrip,
   rowAt,
@@ -100,6 +109,7 @@ export function TimelineCanvas({
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   // Mutable drawing state, read by the animation frame without re-rendering React.
   const state = useRef({
     width: 0,
@@ -110,6 +120,8 @@ export function TimelineCanvas({
     dragDelta: 0,
     dragRow: null as number | null,
     dragHit: null as Hit | null,
+    picked: [] as number[],
+    pickedSet: new Set<number>() as ReadonlySet<number>,
     staticDirty: true,
     staticCanvas: null as HTMLCanvasElement | null,
     lastNow: -1,
@@ -120,6 +132,7 @@ export function TimelineCanvas({
     render,
     hitTest,
     onHit,
+    onBox,
     onDragTrip,
     rowAt,
     onDropRow,
@@ -131,6 +144,7 @@ export function TimelineCanvas({
     render,
     hitTest,
     onHit,
+    onBox,
     onDragTrip,
     rowAt,
     onDropRow,
@@ -139,6 +153,7 @@ export function TimelineCanvas({
 
   const view = useStore((s) => s.view);
   const selectedTripId = useStore((s) => s.highlightTripId);
+  const pickedTripIds = useStore((s) => s.pickedTripIds);
 
   useEffect(() => {
     if (scrollTo !== undefined) {
@@ -161,6 +176,12 @@ export function TimelineCanvas({
       const p = propsRef.current;
       const plotW = Math.max(1, s.width - p.gutter);
       const pxPerSec = plotW / (viewEnd - viewStart);
+      // The set is made again only when the picked trips change.
+      const picked = useStore.getState().pickedTripIds;
+      if (picked !== s.picked) {
+        s.picked = picked;
+        s.pickedSet = new Set(picked);
+      }
       return {
         ctx,
         width: s.width,
@@ -175,6 +196,7 @@ export function TimelineCanvas({
         pxPerSec,
         hoverTripId: s.hoverTripId,
         selectedTripId: useStore.getState().highlightTripId,
+        pickedTripIds: s.pickedSet,
         dragTripId: s.dragTripId,
         dragDelta: s.dragDelta,
         dragRow: s.dragRow,
@@ -345,6 +367,8 @@ export function TimelineCanvas({
       scrollY: number;
       moved: boolean;
       hit: Hit | null;
+      /** A box is being drawn to pick trips (Shift was held when the pointer went down). */
+      box: boolean;
     } | null = null;
     const SNAP = 30;
     const EDGE = 18;
@@ -355,7 +379,9 @@ export function TimelineCanvas({
       // Pressing on a trip drags that trip (when editing); pressing anywhere else pans the view.
       let hit: Hit | null = null;
       const p = propsRef.current;
-      if ((p.onDragTrip || p.onDropRow) && py > HEADER_H) {
+      const box = e.shiftKey && !!p.onBox && py > HEADER_H && px > p.gutter;
+      // With Ctrl held a press picks a trip; it does not start dragging it.
+      if (!box && !e.ctrlKey && !e.metaKey && (p.onDragTrip || p.onDropRow) && py > HEADER_H) {
         const under = p.hitTest(px, py, buildEnv(canvas.getContext('2d')!));
         if (under && under.tripId !== undefined && !under.noDrag) hit = under;
       }
@@ -368,9 +394,23 @@ export function TimelineCanvas({
         scrollY: s.scrollY,
         moved: false,
         hit,
+        box,
       };
     };
     const hideTooltip = () => (tooltipRef.current!.style.display = 'none');
+    /** Draws the box being dragged to pick trips, or hides it. */
+    const showBox = (on: boolean) => {
+      const el = boxRef.current!;
+      if (!on || !drag) {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = 'block';
+      el.style.left = `${Math.min(drag.px, drag.px2)}px`;
+      el.style.top = `${Math.max(HEADER_H, Math.min(drag.py, drag.py2))}px`;
+      el.style.width = `${Math.abs(drag.px2 - drag.px)}px`;
+      el.style.height = `${Math.max(0, Math.max(drag.py, drag.py2) - Math.max(HEADER_H, Math.min(drag.py, drag.py2)))}px`;
+    };
     /** Works out what the trip being dragged would do if dropped now, and says so beside the pointer. */
     const updateTripDrag = () => {
       if (!drag?.hit) return;
@@ -413,6 +453,12 @@ export function TimelineCanvas({
         drag.px2 = px;
         drag.py2 = py;
         if (!drag.moved) return;
+        if (drag.box) {
+          hideTooltip();
+          canvas.style.cursor = 'crosshair';
+          showBox(true);
+          return;
+        }
         if (drag.hit) {
           updateTripDrag();
           return;
@@ -455,7 +501,22 @@ export function TimelineCanvas({
     const onUp = (e: PointerEvent) => {
       const wasDrag = drag?.moved;
       const dragged = drag?.hit ?? null;
+      const boxed = drag?.box && drag.moved ? drag : null;
+      showBox(false);
       drag = null;
+      if (boxed) {
+        const env = buildEnv(canvas.getContext('2d')!);
+        propsRef.current.onBox?.(
+          {
+            x0: boxed.px,
+            y0: Math.max(HEADER_H, boxed.py),
+            x1: boxed.px2,
+            y1: Math.max(HEADER_H, boxed.py2),
+          },
+          env,
+        );
+        return;
+      }
       if (wasDrag && dragged) {
         const delta = s.dragDelta;
         const row = s.dragRow;
@@ -473,7 +534,7 @@ export function TimelineCanvas({
       const { px, py } = local(e);
       const ctx = canvas.getContext('2d')!;
       const hit = py > HEADER_H ? propsRef.current.hitTest(px, py, buildEnv(ctx)) : null;
-      if (hit) propsRef.current.onHit(hit);
+      if (hit) propsRef.current.onHit(hit, { ctrl: e.ctrlKey || e.metaKey });
       else if (px > propsRef.current.gutter) clock.set(timeAt(px)); // click empty space to move the clock there
     };
     const onLeave = () => {
@@ -501,14 +562,16 @@ export function TimelineCanvas({
     };
   }, []);
 
-  // `view` and `selectedTripId` are read here only so that changing them re-renders and marks the layer dirty.
+  // `view`, `selectedTripId` and `pickedTripIds` are read here only so that changing them re-renders and marks the layer dirty.
   void view;
   void selectedTripId;
+  void pickedTripIds;
 
   return (
     <div ref={wrapRef} className="timeline-canvas-wrap">
       <canvas ref={canvasRef} className="timeline-canvas" />
       <div ref={tooltipRef} className="chart-tooltip timeline-tooltip" />
+      <div ref={boxRef} className="timeline-box" />
     </div>
   );
 }

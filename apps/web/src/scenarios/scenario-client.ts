@@ -138,7 +138,7 @@ export async function selectScenario(id: number | null) {
       state.open({ kind: 'route', id: state.highlightRouteId }, { replace: true });
     else state.close();
   }
-  state.set({ scenarioId: id, scenarioInfo: null, editError: null });
+  state.set({ scenarioId: id, scenarioInfo: null, editError: null, pickedTripIds: [] });
   await refreshScenario();
 }
 
@@ -234,7 +234,12 @@ export async function applyEdit(edit: ScenarioEdit): Promise<EditResponse | null
     if (edit.kind === 'duplicate' && result.focusTripId)
       history = [...history.slice(0, -1), { kind: 'trip', id: result.focusTripId }];
     const last = history[history.length - 1];
-    now.set({ history, highlightTripId: last?.kind === 'trip' ? last.id : null });
+    now.set({
+      history,
+      highlightTripId: last?.kind === 'trip' ? last.id : null,
+      // Trips picked on the trip diagram stay picked through a change that gives them new ids.
+      pickedTripIds: now.pickedTripIds.map(remap),
+    });
     await refreshScenario();
     return result;
   } catch (err) {
@@ -256,6 +261,8 @@ async function step(direction: 'undo' | 'redo') {
   state.set({ editBusy: true, editError: null });
   try {
     await send('POST', `/api/scenarios/${state.scenarioId}/${direction}`);
+    // Picked trips may not exist on the other side of the undo.
+    useStore.getState().set({ pickedTripIds: [] });
     // The open trip may not exist on the other side of the undo; fall back to its line.
     const now = useStore.getState();
     const current = now.history[now.history.length - 1];

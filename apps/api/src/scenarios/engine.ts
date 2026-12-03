@@ -229,6 +229,65 @@ export async function applyEdit(
   }
 }
 
+/** Locks the scenario for one edit and throws away the edits that were undone: a new edit replaces them. */
+async function startEdit(tx: Tx, scenarioId: number): Promise<Scenario> {
+  const [row] =
+    await tx`select id, baseline_id as "baselineId", head from scenarios where id = ${scenarioId} for update`;
+  if (!row) throw fail(404, 'Scenario not found');
+  const sc = row as unknown as Scenario;
+  await tx`delete from trips where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
+  await tx`delete from vehicle_days where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
+  await tx`delete from patterns where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
+  await tx`delete from routes where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
+  await tx`delete from shapes where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
+  await tx`delete from stops where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
+  await tx`delete from scenario_closures where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
+  await tx`delete from scenario_removed_stops where scenario_id = ${sc.id} and edit_seq > ${sc.head}`;
+  await tx`update trips set removed_edit = null where scenario_id = ${sc.id} and removed_edit > ${sc.head}`;
+  await tx`delete from scenario_removed where scenario_id = ${sc.id} and edit_seq > ${sc.head}`;
+  await tx`delete from scenario_edits where scenario_id = ${sc.id} and seq > ${sc.head}`;
+  return sc;
+}
+
+class TriedOnly extends Error {
+  value: unknown;
+  constructor(value: unknown) {
+    super('tried');
+    this.value = value;
+  }
+}
+
+/**
+ * Tries an edit: runs it as `applyEdit` would, hands back what `fn` returns, and then undoes all
+ * of it, so the scenario is left exactly as it was. With no scenario (the published day is open),
+ * the edit is tried in a scenario that exists only for the length of the try. `fn` sees the result
+ * of its own work through `{ ...sc, head: seq }`.
+ */
+export async function tryEdit<T>(
+  sql: Sql,
+  at: { scenarioId: number | null; baselineId: number },
+  fn: (tx: Tx, sc: Scenario, seq: number) => Promise<T>,
+): Promise<T> {
+  try {
+    await sql.begin(async (tx0) => {
+      const tx = tx0 as unknown as Tx;
+      let scenarioId = at.scenarioId;
+      if (scenarioId === null) {
+        const [made] =
+          await tx`insert into scenarios (baseline_id, name) values (${at.baselineId}, 'trying a change') returning id`;
+        scenarioId = made.id as number;
+      }
+      const sc = await startEdit(tx, scenarioId);
+      // Thrown so that the transaction is rolled back: nothing has been changed.
+      throw new TriedOnly(await fn(tx, sc, sc.head + 1));
+    });
+  } catch (err) {
+    if (err instanceof TriedOnly) return err.value as T;
+    throw err;
+  }
+  throw new Error('The change could not be tried');
+}
+
 async function applyEditNow(
   sql: Sql,
   scenarioId: number,
@@ -238,22 +297,7 @@ async function applyEditNow(
 ) {
   return sql.begin(async (tx0) => {
     const tx = tx0 as unknown as Tx;
-    const [row] =
-      await tx`select id, baseline_id as "baselineId", head from scenarios where id = ${scenarioId} for update`;
-    if (!row) throw fail(404, 'Scenario not found');
-    const sc = row as unknown as Scenario;
-    // A new edit after an undo throws away the undone edits.
-    await tx`delete from trips where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
-    await tx`delete from vehicle_days where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
-    await tx`delete from patterns where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
-    await tx`delete from routes where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
-    await tx`delete from shapes where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
-    await tx`delete from stops where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
-    await tx`delete from scenario_closures where scenario_id = ${sc.id} and created_edit > ${sc.head}`;
-    await tx`delete from scenario_removed_stops where scenario_id = ${sc.id} and edit_seq > ${sc.head}`;
-    await tx`update trips set removed_edit = null where scenario_id = ${sc.id} and removed_edit > ${sc.head}`;
-    await tx`delete from scenario_removed where scenario_id = ${sc.id} and edit_seq > ${sc.head}`;
-    await tx`delete from scenario_edits where scenario_id = ${sc.id} and seq > ${sc.head}`;
+    const sc = await startEdit(tx, scenarioId);
     const seq = sc.head + 1;
     const result = await fn(tx, sc, seq);
     if (!confirmed) {
