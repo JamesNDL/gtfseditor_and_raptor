@@ -156,6 +156,14 @@ export async function renameScenario(id: number, name: string) {
   if (baselineId !== null) await loadScenarios(baselineId);
 }
 
+/** Makes a copy of a scenario, with all its changes, and opens the copy. */
+export async function copyScenario(id: number) {
+  const { baselineId } = useStore.getState();
+  const copy = await send<ScenarioSummary>('POST', `/api/scenarios/${id}/copy`, {});
+  if (baselineId !== null) await loadScenarios(baselineId);
+  await selectScenario(copy.id);
+}
+
 export async function deleteScenario(id: number) {
   const { baselineId, scenarioId } = useStore.getState();
   await send('DELETE', `/api/scenarios/${id}`);

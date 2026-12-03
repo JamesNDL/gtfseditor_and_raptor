@@ -93,6 +93,8 @@ export interface SimResultsState {
   open: boolean;
   /** Folded to its title bar, so the map can be seen whole. */
   small: boolean;
+  /** Filling the whole window, over the map and every panel. */
+  full: boolean;
   tab: ResultsTab;
   /** The run compared with: null for the usual one (a scenario run's BAU run), or a run's id. */
   vs: number | null;

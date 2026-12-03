@@ -194,6 +194,7 @@ export const useStore = create<AppState>((set) => ({
   simResults: {
     open: false,
     small: false,
+    full: false,
     tab: 'overview',
     vs: null,
     band: null,
