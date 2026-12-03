@@ -204,3 +204,27 @@
 .path-choices p {
   margin: 2px 0 6px 24px;
 }
+
+/* Change route for only some trips: the rule that ticks trips, and the trips themselves. */
+.which-trips {
+  margin: 4px 0 0 24px;
+}
+
+.which-trips-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.which-trips-list {
+  max-height: 220px;
+  margin: 0;
+  padding: 4px 8px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

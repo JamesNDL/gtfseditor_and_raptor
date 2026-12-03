@@ -20,6 +20,7 @@ import { stopDwell, type SectionTime } from '../../../routing/timings.ts';
 import { fail } from '../../../http.ts';
 import { visible, type Scenario } from '../../engine.ts';
 import { newStretchTime } from './shared-road-time.ts';
+import { chosenTrips } from './some-trips.ts';
 import { loadStops, pickPlatform } from './stops.ts';
 import { isSteered, stretchPath, stretchPaths } from './stretch-path.ts';
 import type { ReshapeDeps, ReshapeOptions, ReshapePlan } from './types.ts';
@@ -48,7 +49,10 @@ export async function planReshape(
   const trips =
     await tx`select t.id from trips t where t.pattern_id = ${patternId} and ${visible(tx, 't', sc)} order by t.start_secs, t.id`;
   if (!trips.length) throw fail(400, 'No trips use that stop pattern any more');
-  const tripIds = trips.map((t) => t.id as number);
+  const tripIds = chosenTrips(
+    trips.map((t) => t.id as number),
+    options.tripIds,
+  );
 
   const oldIds = pattern.stop_ids as number[];
   const wanted = stopIds.map(Number);
@@ -287,6 +291,7 @@ export async function planReshape(
     rerouted,
     blocked,
     tripIds,
+    ofTrips: trips.length,
     keepStart: options.keepStart === true,
   };
 }

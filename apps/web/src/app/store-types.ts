@@ -54,6 +54,8 @@ export interface Builder {
     viaFor: string;
     /** New stretches take the roads the line's other direction uses. */
     likeOtherWay: boolean;
+    /** The trips the change is for, when only some were picked; null for every trip of the stop pattern. */
+    tripIds: number[] | null;
   };
 }
 

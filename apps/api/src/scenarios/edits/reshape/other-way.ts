@@ -4,11 +4,13 @@ import type { Sql } from '@gtfs-editor/gtfs/db';
 import { ROAD_MODES } from '../../../routing/roads.ts';
 import { visible, type Scenario } from '../../engine.ts';
 import { planReshape } from './plan.ts';
+import { tripsRunNext } from './some-trips.ts';
 import { acrossTheRoad, loadStops, pickPlatform } from './stops.ts';
 import type { ReshapeDeps, ReshapeOptions, ReshapePlan, StopRow } from './types.ts';
 
 /**
  * The same change for the line's other direction, if it has one that lines up with this one.
+ * When only some trips were picked, only the trips their vehicles run next are changed.
  * Returns null when the line runs one way only, `{ reason }` when the change cannot be carried
  * across, and `{ same: true }` when the other direction already matches.
  */
@@ -20,14 +22,19 @@ export async function planOtherWay(
   deps: ReshapeDeps,
 ): Promise<{ plan: ReshapePlan } | { reason: string } | { same: true } | null> {
   if (plan.direction === null) return null;
-  const candidates = (
+  const everyWay = (
     await tx`
       select q.id, q.direction_id, q.stop_ids,
              (select count(*)::int from trips t where t.pattern_id = q.id and ${visible(tx, 't', sc)}) as trips
       from patterns q
       where q.route_id = ${plan.routeId} and q.direction_id is distinct from ${plan.direction} and q.direction_id is not null`
   ).filter((q) => q.trips > 0);
-  if (!candidates.length) return null;
+  if (!everyWay.length) return null;
+  // Some trips only: the stop patterns their vehicles run next, counted by those trips.
+  const next = options.tripIds ? await tripsRunNext(tx, sc, plan.tripIds) : null;
+  const candidates = next ? everyWay.filter((q) => next.has(q.id)) : everyWay;
+  const count = (q: (typeof candidates)[number]): number => next?.get(q.id)?.length ?? q.trips;
+  if (!candidates.length) return { reason: 'none of these vehicles runs it as its next trip' };
 
   const stopRows = await loadStops(tx, sc, plan.baselineId, [
     ...new Set(candidates.flatMap((q) => q.stop_ids as number[])),
@@ -50,7 +57,7 @@ export async function planOtherWay(
   for (const q of candidates) {
     const match = plan.oldStops.map((a) => matchIn(a, q.stop_ids as number[]));
     const score = match.filter((j) => j !== null).length;
-    if (!best || score > best.score || (score === best.score && q.trips > best.q.trips))
+    if (!best || score > best.score || (score === best.score && count(q) > count(best.q)))
       best = { q, match, score };
   }
   const opposite = best!.q.stop_ids as number[];
@@ -89,7 +96,13 @@ export async function planOtherWay(
         sc,
         best!.q.id,
         mirrored,
-        { ...options, platformIndex: 1, via: [], likeOtherWay: false },
+        {
+          ...options,
+          platformIndex: 1,
+          via: [],
+          likeOtherWay: false,
+          tripIds: next?.get(best!.q.id),
+        },
         deps,
       ),
     };

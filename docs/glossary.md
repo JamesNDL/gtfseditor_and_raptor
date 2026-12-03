@@ -55,6 +55,7 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *Also known as*: reshape (in code). "Change the route" is the tool's heading.
 - *In code*: edit kind `reshape`, `apps/api/src/scenarios/edits/reshape.ts`; `apps/web/src/editing/reshape/`; pure logic in `packages/core/src/edits/reshape.ts`.
 - *Business rules*: it changes one stop pattern, and the other direction only when asked. Stretches between stops that did not change keep their path and each trip's own times; new stretches get a path and a run time. Each trip keeps its times at the first stop that has not changed; when the first stop itself changes, the owner chooses between that and keeping the time trips leave the first stop. A stop that moves counts as one removed and one added.
+- *Some trips only* (built 3 Dec 2026, D56): the change can be for only the trips ticked, picked by hand or by a rule (every second or third trip, between two times). They move to the new stop pattern and the rest stay. "The other direction" then means the trip each of those vehicles runs next. Trips whose new stops another stop pattern of the line already runs join it. "Copy" on a stop pattern starts this with no trip ticked.
 - *Related*: Stop pattern, Run time, Stop across the road.
 
 **Clash**: something a scenario has made that cannot happen in real life, such as two trains at one platform at once or a vehicle starting its next trip before it has arrived. A clash is shown with a suggested fix; it never blocks an edit or an export.

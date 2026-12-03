@@ -6,6 +6,10 @@ import { useStore } from '../../app/store.ts';
 interface PreviewSide {
   coords: [number, number][];
   trips: number;
+  /** How many trips the stop pattern has; more than `trips` when only some were picked. */
+  ofTrips: number;
+  /** The trips join a stop pattern that already runs these stops. */
+  joins: boolean;
   /** "2 stops added, 1 removed" */
   what: string;
   /** "trip times about 4 min longer" */
