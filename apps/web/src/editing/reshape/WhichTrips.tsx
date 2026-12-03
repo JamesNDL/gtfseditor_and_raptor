@@ -105,6 +105,7 @@ export function WhichTrips({
           <div className="which-trips-rule">
             <button
               className="button small-button"
+              disabled={!trips.length}
               title="Ticks the trips the rule picks, and unticks the rest. Leave the times empty for the whole day."
               onClick={() => onChange(pickTrips(trips, rule))}
             >
@@ -138,7 +139,14 @@ export function WhichTrips({
               </li>
             ))}
           </ul>
-          {!all.data && <p className="muted small">Loading the trips ...</p>}
+          {all.error ? (
+            <p className="error-text small">
+              The trips could not be loaded, so none can be ticked: the editor's server did not
+              answer ({all.error}).
+            </p>
+          ) : (
+            !all.data && <p className="muted small">Loading the trips ...</p>
+          )}
         </div>
       )}
     </section>
