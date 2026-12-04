@@ -1,0 +1,252 @@
+/* The "How full" tab of the results window: the lines, the fullest stops, and one line's grid. */
+.how-full-home {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  align-items: flex-start;
+}
+
+.how-full-home[hidden] {
+  display: none;
+}
+
+/* Side by side when the window is wide (full screen), one under the other when it is not. */
+.how-full-lines {
+  flex: 3 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.how-full-stops {
+  flex: 2 1 380px;
+  min-width: 0;
+}
+
+.how-full-table tbody tr {
+  cursor: pointer;
+}
+
+.how-full-table tbody tr:hover,
+.how-full-table tbody tr:focus-visible {
+  background: var(--surface-2);
+}
+
+.how-full-table .badge {
+  font-size: 12px;
+}
+
+.how-full-bars {
+  width: 42%;
+  min-width: 150px;
+}
+
+/* A line's trips, split by the step of each one's fullest moment. */
+.how-full-bar {
+  display: flex;
+  gap: 2px;
+  height: 9px;
+  margin: 3px 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.how-full-bar i {
+  flex: 0 0 0;
+  min-width: 2px;
+}
+
+.how-full-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.how-full-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.how-full-swatch {
+  position: relative;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.how-full-swatch.empty {
+  border: 1px solid var(--border);
+}
+
+.how-full-swatch.left-behind::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.how-full-swatch.only-a,
+.how-full-swatch.only-b {
+  background: linear-gradient(
+    to top right,
+    transparent 44%,
+    var(--text) 44%,
+    var(--text) 56%,
+    transparent 56%
+  );
+}
+
+/* As the grid draws them: rising to the right for this run, falling for the other. */
+.how-full-swatch.only-a {
+  transform: scaleX(-1);
+}
+
+/* One line's grid. */
+.how-full-line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
+}
+
+.results-body .how-full-line p {
+  margin: 0;
+}
+
+.how-full-head,
+.how-full-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.how-full-readout {
+  min-height: 2.8em;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.how-full-scroll {
+  overflow: auto;
+  min-height: 160px;
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.how-full-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.how-full-inner {
+  width: max-content;
+  min-width: 100%;
+  padding-bottom: 6px;
+}
+
+/* The hours along the top stay in view while the grid is scrolled down. */
+.how-full-hours {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  height: 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.how-full-corner,
+.how-full-names {
+  flex: none;
+  width: 170px;
+}
+
+.how-full-corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.how-full-hour-track {
+  position: relative;
+  flex: none;
+}
+
+.how-full-hour-track i {
+  position: absolute;
+  top: 4px;
+  padding-left: 3px;
+  border-left: 1px solid var(--border);
+  font-style: normal;
+  font-size: 11px;
+  line-height: 20px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.how-full-panel-title {
+  padding: 8px 0 3px;
+}
+
+.how-full-panel-title span {
+  position: sticky;
+  left: 8px;
+  font-weight: 600;
+}
+
+.how-full-panel {
+  display: flex;
+}
+
+/* The station names stay in view while the grid is scrolled across. */
+.how-full-names {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border-right: 1px solid var(--hairline);
+}
+
+.how-full-names li {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.how-full-names li.on {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.how-full-canvas {
+  position: relative;
+  flex: none;
+}
+
+.how-full-canvas canvas {
+  display: block;
+}
+
+.how-full-cursor {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--text);
+  border-radius: 2px;
+  pointer-events: none;
+}

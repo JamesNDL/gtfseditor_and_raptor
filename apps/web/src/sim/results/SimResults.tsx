@@ -27,6 +27,7 @@ import {
   type Who,
 } from '../results.ts';
 import { OUT_OF_DATE, areaText, type SimRun } from '../sim-api.ts';
+import { HowFullTab } from './HowFullTab.tsx';
 import { LineStops } from './LineStops.tsx';
 import type { LineStop } from './line-stops.ts';
 import { PatternsTab, PeopleTab, followPeople } from './SimResultsPeople.tsx';
@@ -38,6 +39,7 @@ const TABS: { id: ResultsTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'time', label: 'Travel time' },
   { id: 'lines', label: 'Lines' },
+  { id: 'full', label: 'How full' },
   { id: 'patterns', label: 'Travel patterns' },
   { id: 'people', label: 'People' },
 ];
@@ -228,6 +230,8 @@ export function SimResults() {
                 compared={!!against}
                 capacity={lines.data?.capacity ?? null}
               />
+            ) : state.tab === 'full' ? (
+              <HowFullTab run={run} />
             ) : state.tab === 'patterns' && (o || overview.error) ? (
               <PatternsTab run={run} compared={!!against} />
             ) : state.tab === 'people' && o ? (

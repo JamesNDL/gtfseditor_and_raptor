@@ -84,6 +84,7 @@ Status is **existing** for everything listed unless marked otherwise. Issues fou
 | `src/sim/router-client.ts`, `src/sim/timetables.ts` | Moved out of `sim.ts` unchanged (AA-13): the call to the journey router (`ROUTER_SERVICE_URL`) and its "not running" words; the timetable key, the water file and `ensureTimetable`. Used by `sim.ts` and the access analysis | Java router | `ensureTimetable` | `*.test.ts` beside, `test/sim.e2e.mjs` |
 | `src/analysis/` | **The access analysis.** `places-routes.ts` (zones and points of interest), `routes.ts` (list, make, read, cancel, delete analyses), `create.ts` and `create-body.ts` (checks, copies, sample points), `runner.ts` (the queue: one at a time, resumed at start), `run-drives.ts` and `road-client.ts` (car times from `/v1/road/table` on `ROUTER_URL`), `run-journeys.ts`, `pair-result.ts`, `stored-legs.ts` and `journeys-client.ts` (public transport from `/v1/journeys/bulk`, depart-at or arrive-by, D40; each ride stored with its trip and stop ids, D39), `results-routes.ts` and `results-read.ts` (points, lines of equal ratio, one pair), `ride-paths.ts` (each ride's path for the picked point, from the trip's shape, D39), `compare-read.ts`, `export-routes.ts` and `export-rows.ts` (compare, CSV and GeoJSON) | core `analysis/` and `api/analysis.ts`; sim/router-client, sim/timetables; both routers | `runner.ts` | `*.test.ts` beside, `test/analysis*.e2e.mjs` |
 | `src/sim/results-read.ts` | Results comparisons for the results window, and `buildLinkLoads`. | `sim_*` tables | | `test/sim.e2e.mjs` |
+| `src/sim/results-how-full.ts` | The "How full" tab's three routes (D60), registered by `results-read.ts`. | `sim_trip_loads`; core `how-full.ts` | | `test/how-full.e2e.mjs` |
 | `src/feeds/` | Bringing a day in from the screen (D54): `routes.ts` (`/api/feeds`, upload, import), `import-job.ts` (runs the import command as a process and keeps what it says), `import-request.ts` (what the command is asked to do; pure) | the import command in `packages/gtfs` | `registerFeedRoutes` | `test/feeds.e2e.mjs` |
 | `test/scenarios.e2e.mjs`, `test/sim.e2e.mjs` (its steps are in `test/sim-steps/`, its client in `sim-e2e-client.mjs`) | Scripted HTTP tests of every edit kind, and of the simulator | need the API (and the router) | | n/a |
 | `test/analysis.e2e.mjs` and the suites it runs | The access analysis through the API: `analysis-runs`, `analysis-pairs`, `analysis-progress` (progress, cancel, restart), `analysis-results`, `analysis-ride-paths` (rides along real trips, D39), `analysis-arrive-by` (D40), `analysis-compare` (`.e2e.mjs`), with helpers `analysis-e2e-client.mjs`, `analysis-results-lines.mjs`, `analysis-export-checks.mjs` | an API and the fake router | `analysis.e2e.mjs` | n/a |
@@ -225,6 +226,8 @@ apps/web/src/
                     JourneySets.tsx ("Manage": rename and delete sets of journeys), demand-label.ts, wizard.css
     library/        SimLibrary.tsx, library.css
     results/        SimResults.tsx, SimResultsPeople.tsx, LineStops.tsx, line-stops.ts, SimFigures.tsx, SimMapKey.tsx, results.ts, loads.ts,
+                    HowFullTab.tsx, HowFullLine.tsx, HowFullGrid.tsx, HowFullStops.tsx, HowFullParts.tsx, how-full.ts, how-full-draw.ts,
+                    how-full.css (the "How full" tab, D60),
                     results.css (the window), results-charts.css, results-tabs.css (Lines, Patterns, People)
   analysis/         the Access pane (access analysis): AnalysisPanel.tsx, its stores and map clicks at the top,
                     setup/ and results/; its map layers are hooks in map/ (use-analysis-*.ts)
@@ -370,3 +373,16 @@ Rule this work depends on: the router never reads the database; the API joins th
 | `apps/web/src/timeline/trips-in-box.ts`, `PickedTripsBar.tsx` | Which trips a dragged box touches (tested), and the "N trips picked" bar. `TimelineCanvas.tsx` gives `onHit` the Ctrl key, takes `onBox` (Shift and drag), and hands views `pickedTripIds`; `StringlineView.tsx` picks and draws them |
 | `apps/api/test/move-trips.e2e.mjs` | The fixture suite (in `test:e2e:fixture`; `E2E_ONLY="move trips"` runs it alone) |
 | `apps/web/test/run-move-trips-check.mjs` | `npm run test:move-trips`: its own throwaway stack (database `gtfs_t25_mt`, API 3121, web 5193) and a headless browser through all three ways in |
+
+### How full, as a chart (4 Dec 2026, BRD `how-full-chart`, decision D60)
+
+| Part | Purpose |
+|---|---|
+| `packages/core/src/how-full.ts` | The steps of the scale (`FULL_SCALE`, `fullStep`), departures gathered into squares (`gridOf`, `cellStep`, `cellShare`), the change between two runs (`changeOf`, `changeStep`), a line's trips by their fullest (`countTrip`), and `orderStations` |
+| `apps/api/src/sim/results-how-full.ts` | `GET /api/sim-runs/:id/results/how-full` (lines), `.../how-full/lines/:line` (one line's departures, each direction), `.../how-full/stops` (the fullest stations) |
+| `apps/web/src/sim/results/HowFullTab.tsx`, `HowFullStops.tsx`, `HowFullParts.tsx` | The tab: the list of lines with their bars; the fullest stops; the bar, "N, was M" and the keys to the two scales |
+| `apps/web/src/sim/results/HowFullLine.tsx` | One line: its switches (direction, run, width of a column, what a square stands for) round the grid |
+| `apps/web/src/sim/results/HowFullGrid.tsx`, `how-full-draw.ts` | The grid itself: a canvas for each run shown (drawn by `drawGrid`), sticky names and hours, the pointer and the arrow keys |
+| `apps/web/src/sim/results/how-full.ts` | What the routes answer, the colours of both scales, and a square in words (tested) |
+| `apps/api/test/how-full-seed.mjs`, `how-full.e2e.mjs` | Two runs made by hand from the test feed, and the fixture suite on them (`E2E_ONLY="how full"`) |
+| `apps/web/test/run-how-full-check.mjs` | `npm run test:how-full`: its own throwaway stack (database `gtfs_t26_hf`, API 3141, web 5203) and a headless browser through the tab |
