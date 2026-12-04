@@ -58,6 +58,8 @@ export interface Cell {
   /** The fullest departure whose places are known. */
   topLoad: number;
   topPlaces: number;
+  /** How many departures were full or over, of those whose places are known. */
+  full: number;
 }
 
 /** Fullest: the square is its fullest departure. Together: all aboard over all places (FR-9). */
@@ -76,7 +78,16 @@ export function gridOf(departures: Departure[], columns: Columns): Map<number, C
     const key = cellKey(d.station, columnOf(d, columns));
     let cell = cells.get(key);
     if (!cell) {
-      cell = { n: 0, aboard: 0, load: 0, places: 0, leftBehind: 0, topLoad: 0, topPlaces: 0 };
+      cell = {
+        n: 0,
+        aboard: 0,
+        load: 0,
+        places: 0,
+        leftBehind: 0,
+        topLoad: 0,
+        topPlaces: 0,
+        full: 0,
+      };
       cells.set(key, cell);
     }
     cell.n++;
@@ -85,6 +96,7 @@ export function gridOf(departures: Departure[], columns: Columns): Map<number, C
     if (d.places <= 0) continue;
     cell.load += d.load;
     cell.places += d.places;
+    if (d.load >= d.places) cell.full++;
     // Compared without dividing: d.load / d.places > topLoad / topPlaces.
     if (cell.topPlaces === 0 || d.load * cell.topPlaces > cell.topLoad * d.places) {
       cell.topLoad = d.load;

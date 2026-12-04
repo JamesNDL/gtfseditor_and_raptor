@@ -218,15 +218,27 @@ async function check(driver) {
   await shot('grid-change');
   step('Both lines the two runs up; Change has its own key (FR-11, FR-12)');
 
-  // Every trip: its own columns for one run, and 15 minutes with a note for two.
+  // Every trip is one run's: choosing it from Change shows this run alone and says why, and
+  // choosing Change again goes back to 15 minutes.
   await choose('.how-full-controls select', 'every trip');
-  await sleep(200);
-  assert.match(await text('.how-full-line'), /Shown in 15-minute columns/, 'the note (AC-FR-12.2)');
-  await chip('This run');
   await sleep(300);
+  assert.match(
+    await text('.how-full-line'),
+    /Every trip of this run alone/,
+    'the note (AC-FR-12.2)',
+  );
+  const pressed = await js(
+    `[...document.querySelectorAll('.how-full-controls .chips button[aria-pressed="true"]')].map((b) => b.textContent)`,
+  );
+  assert.ok(pressed.includes('This run'), `this run alone is shown: ${pressed}`);
   const byTrip = await painted();
   assert.notEqual(byTrip.width, quarter.width, 'a column for each trip');
-  assert.doesNotMatch(await text('.how-full-line'), /Shown in 15-minute columns/);
+  await chip('Change');
+  await sleep(300);
+  assert.equal((await painted()).width, quarter.width, 'Change goes back to 15 minutes');
+  assert.doesNotMatch(await text('.how-full-line'), /Every trip of/);
+  await choose('.how-full-controls select', 'every trip');
+  await sleep(300);
   await mouse('mouseMoved', box.x + 20, box.y + 30, { buttons: 0 });
   await sleep(100);
   assert.match(await readout(), /the trip that set out at \d\d:\d\d/);

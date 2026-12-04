@@ -165,9 +165,13 @@ export function cellText(cell: Cell | undefined, how: How): string {
   if (cell.aboard <= 0) return `${count}, nobody aboard${left}`;
   const share = cellShare(cell, how);
   if (share === null) return `${count}, ${n(cell.aboard)} aboard, places not known${left}`;
-  if (cell.n === 1 || how === 'together')
+  if (cell.n === 1)
     return `${count}, ${percent(share)} full (${n(cell.load)} aboard, ${n(cell.places)} places)${left}`;
-  return `${count}, the fullest ${percent(share)} full (${n(cell.topLoad)} aboard, ${n(cell.topPlaces)} places); ${n(cell.aboard)} aboard in all${left}`;
+  // How many of them were full, which neither the fullest nor the share of all says.
+  const full = `${cell.full > 0 ? n(cell.full) : 'none'} full${cell.full > 0 ? ' or over' : ''}`;
+  if (how === 'together')
+    return `${count}, ${full}, ${percent(share)} full between them (${n(cell.load)} aboard, ${n(cell.places)} places)${left}`;
+  return `${count}, ${full}, the fullest ${percent(share)} full (${n(cell.topLoad)} aboard, ${n(cell.topPlaces)} places); ${n(cell.aboard)} aboard in all${left}`;
 }
 
 /** The difference between the two runs' squares in words, as a sentence of its own. */

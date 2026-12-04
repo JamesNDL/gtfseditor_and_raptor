@@ -29,10 +29,19 @@ describe('cellText', () => {
 
   it('several: the fullest, what is aboard in all, and who was left behind (AC-FR-14.1)', () => {
     expect(cellText(cell(dep(60), dep(104, 100, 12)), 'fullest')).toBe(
-      '2 departures, the fullest 104% full (104 aboard, 100 places); 164 aboard in all, 12 left behind',
+      '2 departures, 1 full or over, the fullest 104% full (104 aboard, 100 places); 164 aboard in all, 12 left behind',
     );
     expect(cellText(cell(dep(60), dep(104, 100, 12)), 'together')).toBe(
-      '2 departures, 82% full (164 aboard, 200 places), 12 left behind',
+      '2 departures, 1 full or over, 82% full between them (164 aboard, 200 places), 12 left behind',
+    );
+  });
+
+  it('says how many of several were full, at exactly full as well', () => {
+    expect(cellText(cell(dep(100), dep(100), dep(40)), 'fullest')).toBe(
+      '3 departures, 2 full or over, the fullest 100% full (100 aboard, 100 places); 240 aboard in all',
+    );
+    expect(cellText(cell(dep(60), dep(40)), 'fullest')).toBe(
+      '2 departures, none full, the fullest 60% full (60 aboard, 100 places); 100 aboard in all',
     );
   });
 
