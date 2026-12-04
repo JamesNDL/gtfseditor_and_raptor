@@ -6,7 +6,9 @@ import { Badge, fmt } from '../../shared/ui/parts.tsx';
 import { lineName, placeholderNote, resultsUrl, useResults } from '../results.ts';
 import type { SimRun } from '../sim-api.ts';
 import { HowFullLine } from './HowFullLine.tsx';
+import { HowFullMeasures } from './HowFullMeasures.tsx';
 import { FullKey, StepBar, Was } from './HowFullParts.tsx';
+import { HowFullStation } from './HowFullStation.tsx';
 import { HowFullStops } from './HowFullStops.tsx';
 import { percent, type FullLine, type FullLines } from './how-full.ts';
 import './how-full.css';
@@ -54,8 +56,19 @@ export function HowFullTab({ run }: { run: SimRun }) {
   const chosen =
     state.lineId !== null ? (lines.data.lines.find((l) => l.id === state.lineId) ?? null) : null;
 
+  const station = chosen ? null : state.fullStop;
+
   return (
     <>
+      {station && (
+        <HowFullStation
+          run={run}
+          stop={station}
+          against={against}
+          placeholders={placeholders}
+          onBack={() => set({ simResults: { ...useStore.getState().simResults, fullStop: null } })}
+        />
+      )}
       {chosen && (
         <HowFullLine
           run={run}
@@ -66,7 +79,11 @@ export function HowFullTab({ run }: { run: SimRun }) {
         />
       )}
       {/* Kept while a grid is open, so the list is as it was left on the way back (FR-5). */}
-      <div className="how-full-home" hidden={!!chosen}>
+      <div className="how-full-home" hidden={!!chosen || !!station}>
+        <section className="how-full-all">
+          <h3>Across the network</h3>
+          <HowFullMeasures run={run} where="Across the network" />
+        </section>
         <section className="how-full-lines">
           <h3>Lines, by how full their trips get</h3>
           <div className="results-filters">

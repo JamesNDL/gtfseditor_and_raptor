@@ -6,10 +6,13 @@
 // second trip of it, with more aboard than there are places around 08:00 (as a run with capacity
 // off has). The second (`run`, set against the first) has every trip, fewer aboard each, capped at
 // the places with the rest left behind: what making a line twice as frequent looks like.
-// Every other line carries ten passengers a trip in both.
+// Every other line carries ten passengers a trip in both. Each stop of the busy line has passengers
+// waiting from 08:00 to 08:15, fewer in the second run.
 
 /** The places of every vehicle in the made-up runs. */
 export const PLACES = 60;
+/** The most waiting at once at each stop of the busy line, in the quarter of an hour from 08:00. */
+export const WAITING = { bau: 50, run: 20 };
 
 /** A run's summary as the simulator writes it, with nothing in it: the panels read these fields. */
 const EMPTY_SUMMARY = {
@@ -98,12 +101,28 @@ export async function seedHowFullRuns(sql) {
   };
   await fill(bau, 1, false, true);
   await fill(run, 0.75, true, false);
+  // Passengers waiting at the busy line's stops in the quarter of an hour from 08:00.
+  for (const [runId, waiting] of [
+    [bau, WAITING.bau],
+    [run, WAITING.run],
+  ]) {
+    await sql.unsafe(
+      `create table sim_stop_activity_r${runId} partition of sim_stop_activity for values in (${runId})`,
+    );
+    await sql`
+      insert into sim_stop_activity (run_id, stop_id, stop_gtfs_id, quarter_start, boardings, alightings,
+                                     changes, left_behind, max_waiting)
+      select distinct ${runId}::int, s.id, s.gtfs_id, 28800, 0, 0, 0, 0, ${waiting}::int
+      from trips t join stop_times st on st.trip_id = t.id join stops s on s.id = st.stop_id
+      where t.route_id = ${line.id} and t.scenario_id is null`;
+  }
   return { bau, run, line: { id: Number(line.id), name: line.name, trips: line.trips }, baseline };
 }
 
 export async function removeHowFullRuns(sql, { bau, run }) {
   for (const id of [run, bau]) {
     await sql.unsafe(`drop table if exists sim_trip_loads_r${Number(id)}`);
+    await sql.unsafe(`drop table if exists sim_stop_activity_r${Number(id)}`);
     await sql`delete from sim_link_loads where run_id = ${id}`;
     await sql`delete from sim_runs where id = ${id}`;
   }

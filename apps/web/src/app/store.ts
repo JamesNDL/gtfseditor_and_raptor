@@ -207,6 +207,8 @@ export const useStore = create<AppState>((set) => ({
     tab: 'overview',
     vs: null,
     band: null,
+    range: null,
+    fullStop: null,
     lineId: null,
     who: null,
   },

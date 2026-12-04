@@ -132,6 +132,17 @@ async function check(driver) {
     2,
   );
   assert.match(await text('.how-full-lines'), /placeholder/, 'the note on capacities (FR-20)');
+  const network = await text('.how-full-all .how-full-words');
+  assert.match(
+    network,
+    /^Across the network, passengers were left behind by a full vehicle [\d,]+ times/,
+  );
+  assert.match(
+    network,
+    /more than in the other run \(0\)/,
+    'against a run with nobody left behind',
+  );
+  assert.ok((await js(`document.querySelectorAll('.how-full-all .how-full-tile').length`)) >= 6);
   await shot('lines-and-stops');
   step('the tab lists the lines, fullest first, this run beside the other (FR-1 to FR-3)');
 
@@ -158,6 +169,10 @@ async function check(driver) {
   assert.ok(quarter.n > 500, `the grid is drawn (${quarter.n} pixels)`);
   assert.match(await text('.how-full-line'), /trips? with anyone aboard, \d+ full or over/);
   assert.match(await text('.how-full-key'), /over 100%.*left behind/s, 'the key');
+  assert.match(
+    await text('.how-full-line .how-full-words'),
+    /^On the 389, passengers were left behind/,
+  );
   await shot('grid-this-run');
   step('Enter on a line opens its grid, with its figures and the key (FR-5, FR-10, FR-16)');
 
@@ -248,8 +263,50 @@ async function check(driver) {
   assert.equal(await js(`document.querySelector('.how-full-lines select').value`), 'name');
   step('back at the list, it is as it was left (AC-FR-5.1)');
 
+  // Part E: a station of the busy line, found by name, in the two hours round 08:00.
   const station = await text('.how-full-stops tbody tr td');
-  await click('.how-full-stops tbody tr td');
+  await choose('.results-bar select', 'Between two times');
+  await waitFor(
+    `document.querySelectorAll('.results-bar input[type=time]').length === 2`,
+    'the two times',
+  );
+  await js(
+    inApp(`s.set({ simResults: { ...s.simResults, range: [25200, 32400] } }); return true;`),
+  );
+  await waitFor(
+    `/between 07:00 and 09:00/.test(document.querySelector('.how-full-all .how-full-words')?.textContent ?? '')`,
+    'the measures of those hours',
+  );
+  assert.match(await text('.results-head'), /between 07:00 and 09:00 only/);
+  await fill('.how-full-find', station.split(' ').slice(0, 2).join(' '));
+  await waitFor(
+    `/Stops by name/.test(document.querySelector('.how-full-stops h3')?.textContent ?? '')`,
+    'the stops found',
+  );
+  await shot('measures-and-find');
+  step('any two times can be chosen, and a stop found by name (FR-25, FR-30)');
+
+  await click('.how-full-stops tbody tr td', station);
+  await waitFor(
+    `!!document.querySelector('.how-full-line .how-full-canvas canvas') && !!document.querySelector('.how-full-line .how-full-words')`,
+    'the station',
+  );
+  const leaving = await text('.how-full-line .how-full-words');
+  assert.match(leaving, /^Leaving .* between 07:00 and 09:00, passengers were left behind/);
+  assert.match(leaving, /up to 20 passengers were waiting there at once \(50 in the other run\)/);
+  assert.match(await text('.how-full-line .how-full-measures'), /most waiting at once/);
+  assert.equal(await js(`document.querySelectorAll('.how-full-quarters').length`), 2);
+  assert.ok(
+    (await js(`document.querySelectorAll('.how-full-quarter').length`)) >= 8,
+    'a bar for each quarter',
+  );
+  assert.match(await text('.how-full-names'), /389 to /, 'a row for each line that leaves');
+  await shot('station');
+  step(
+    `a station (${station}) has its own figures, quarter hours and a row for each line (FR-26 to FR-29)`,
+  );
+
+  await click('.how-full-head .button', 'Show on the map');
   await waitFor(
     inApp(
       `const now = s.history[s.history.length - 1]; return s.simResults.small && now?.kind === 'station';`,
@@ -258,7 +315,7 @@ async function check(driver) {
   );
   await sleep(800);
   await shot('station-on-map');
-  step(`clicking a station (${station}) folds the window and opens it on the map (FR-19)`);
+  step('"Show on the map" folds the window and opens the station on the map (FR-19)');
 
   assert.deepEqual(problems, [], 'no errors in the browser console');
 }

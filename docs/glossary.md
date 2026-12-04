@@ -247,6 +247,11 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *Moving trips between them* (built 4 Dec 2026, BRD `move-trips-to-stop-pattern`): trips can be moved to another stop pattern of their line and direction from the trip panel, the trip diagram, or "Move trips here" on the "Stop patterns" tab. See *Move trips*.
 - *Related*: Line, Trip, Change route, Move trips.
 
+**Time aboard** (BRD `how-full-chart` 1.1, built 4 Dec 2026): the time passengers spend in vehicles, added up over all of them: the passengers aboard on leaving a stop, for as long as the vehicle takes to reach the next.
+- *In code*: `passengerSecs` in `packages/core/src/how-full-measures.ts`.
+- *Business rules*: the headline measures of how full are shares of it: the share in vehicles over 85% full, the share in full ones, and how full the average passenger's vehicle is.
+- *Related*: How full, Places.
+
 **Time slot** (BRD `how-full-chart`, built 4 Dec 2026): a stretch of the clock, 15, 30 or 60 minutes long, that the how-full grid gathers departures into.
 - *Do not confuse with* *Part of the day*, one of five fixed bands.
 - *Related*: How-full grid.

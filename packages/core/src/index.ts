@@ -27,3 +27,4 @@ export * from './analysis/ride-path.ts';
 export * from './edits/trip-pick.ts';
 export * from './edits/move-trips.ts';
 export * from './how-full.ts';
+export * from './how-full-measures.ts';

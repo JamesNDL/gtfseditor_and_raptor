@@ -4,7 +4,7 @@
 // Usage: node apps/api/test/how-full.e2e.mjs   (run by `npm run test:e2e:fixture`)
 import assert from 'node:assert/strict';
 import postgres from 'postgres';
-import { PLACES, removeHowFullRuns, seedHowFullRuns } from './how-full-seed.mjs';
+import { PLACES, WAITING, removeHowFullRuns, seedHowFullRuns } from './how-full-seed.mjs';
 import { API, get, step } from './line-e2e-client.mjs';
 
 const sql = postgres(process.env.DATABASE_URL ?? 'postgres://gtfs:gtfs@localhost:5433/gtfs_e2e', {
@@ -171,6 +171,104 @@ try {
   assert.ok(published.stations.length > 0 && published.stations[0].a.full > 0);
   assert.equal(published.stations[0].b, null);
   step('with nobody left behind, the stations with the most full departures');
+
+  // ---- the headline measures -----------------------------------------------------------------
+  // Each call but a trip's last starts a stretch: those aboard, for as long as it takes to the
+  // next stop. Worked out here by joining each call to the one after it.
+  const stretches = (where) => sql`
+    select coalesce(sum(l.left_behind), 0)::int as left_behind,
+           count(distinct l.trip_gtfs_id) filter (where l.load > 0)::int as trips,
+           count(distinct l.trip_gtfs_id) filter (where l.load >= l.capacity)::int as trips_full,
+           count(*) filter (where l.load > 0)::int as departures,
+           count(*) filter (where l.load >= l.capacity)::int as departures_full,
+           coalesce(sum(l.load * greatest(n.arrive - l.depart, 0)), 0)::float8 as passenger_secs,
+           coalesce(sum(l.load * greatest(n.arrive - l.depart, 0)) filter (where l.load > 0.85 * l.capacity), 0)::float8 as crowded_secs,
+           coalesce(sum(l.load * greatest(n.arrive - l.depart, 0)) filter (where l.load >= l.capacity), 0)::float8 as full_secs,
+           coalesce(sum(l.capacity * greatest(n.arrive - l.depart, 0)), 0)::float8 as place_secs
+    from sim_trip_loads l
+    join sim_trip_loads n on n.run_id = l.run_id and n.trip_gtfs_id = l.trip_gtfs_id and n.position = l.position + 1
+    join trips t on t.id = l.trip_id join stops s on s.id = l.stop_id
+    where ${where}`;
+  const same = (got, own, what) => {
+    assert.equal(got.leftBehind, own.left_behind, `${what}: left behind`);
+    assert.equal(got.trips, own.trips, `${what}: trips`);
+    assert.equal(got.tripsFull, own.trips_full, `${what}: trips full`);
+    assert.equal(got.departures, own.departures, `${what}: departures`);
+    assert.equal(got.departuresFull, own.departures_full, `${what}: departures full`);
+    assert.equal(got.passengerSecs, own.passenger_secs, `${what}: time aboard`);
+    assert.equal(got.crowdedSecs, own.crowded_secs, `${what}: time over 85% full`);
+    assert.equal(got.fullSecs, own.full_secs, `${what}: time in full vehicles`);
+    assert.equal(got.placeSecs, own.place_secs, `${what}: places offered`);
+    assert.ok(got.feltSecs > 0 && got.feltSecs <= got.passengerSecs * 2);
+  };
+  const all = await results('how-full/summary');
+  same(all.a, (await stretches(sql`l.run_id = ${run}`))[0], 'this run');
+  same(all.b, (await stretches(sql`l.run_id = ${bau}`))[0], 'the other run');
+  assert.ok(all.a.leftBehind > 0 && all.b.leftBehind === 0, 'left behind only with capacity on');
+  assert.ok(all.b.crowdedSecs > all.b.fullSecs && all.b.fullSecs > 0, 'over full counts as full');
+  assert.equal(all.a.waiting, null, 'waiting is for one station');
+  assert.equal(typeof all.a.peopleLeftBehind, 'number', 'people left behind, for the network');
+  step('the measures across the network match the rows, stretch by stretch (FR-22, FR-23)');
+
+  const onLine = await results('how-full/summary', `?line=${line.id}`);
+  same(onLine.a, (await stretches(sql`l.run_id = ${run} and t.route_id = ${line.id}`))[0], 'line');
+  assert.equal(onLine.a.leftBehind, mine.a.leftBehind, 'as the list of lines says');
+  assert.equal(onLine.a.tripsFull, mine.a.full);
+  assert.equal(onLine.a.peopleLeftBehind, null, 'people are counted for the network only');
+  step('the measures for one line');
+
+  // One station, in the two hours round 08:00.
+  const station = stops.stations[0];
+  const hours = '?from=25200&to=32400';
+  const here = await results('how-full/summary', `${hours}&stop=${station.id}`);
+  const leaving = sql`coalesce(s.parent_id, s.id) = ${station.id} and l.depart >= 25200 and l.depart < 32400`;
+  same(here.a, (await stretches(sql`l.run_id = ${run} and ${leaving}`))[0], 'station');
+  same(here.b, (await stretches(sql`l.run_id = ${bau} and ${leaving}`))[0], 'station, other run');
+  assert.deepEqual([here.a.waiting, here.b.waiting], [WAITING.run, WAITING.bau], 'most waiting');
+  const early = await results('how-full/summary', `?from=0&to=18000&stop=${station.id}`);
+  assert.deepEqual([early.a.leftBehind, early.a.waiting], [0, null], 'nothing before 05:00');
+  step('the measures for the vehicles leaving one station in chosen hours (FR-25 to FR-27)');
+
+  const one = await results(`how-full/stops/${station.id}`, hours);
+  assert.equal(one.station.name, station.name);
+  assert.ok(one.lines.length > 0 && one.lines.every((l) => l.name && l.to), 'lines, each named');
+  assert.equal(one.lines[0].name, line.name, 'the line that leaves most behind is first');
+  for (const [rows, own] of [
+    [one.a, here.a],
+    [one.b, here.b],
+  ]) {
+    let leftBehind = 0;
+    let withAnyone = 0;
+    for (let i = 0; i < rows.length; i += 6) {
+      assert.ok(rows[i + 1] < one.lines.length && rows[i + 2] >= 25200 && rows[i + 2] < 32400);
+      leftBehind += rows[i + 5];
+      if (rows[i + 3] > 0) withAnyone++;
+    }
+    assert.equal(
+      leftBehind,
+      own.leftBehind,
+      'its departures leave as many behind as the measures say',
+    );
+    assert.equal(withAnyone, own.departures);
+  }
+  assert.deepEqual(one.waiting, [[28800, WAITING.run, WAITING.bau]], 'waiting by quarter hour');
+  const gone = await fetch(`${API}/api/sim-runs/${run}/results/how-full/stops/999999999`);
+  assert.equal(gone.status, 404);
+  step(
+    'one station: its departures by line, and passengers waiting by quarter hour (FR-28, FR-29)',
+  );
+
+  // Finding a station by name lists it however quiet it is.
+  const part = station.name.split(' ').slice(0, 2).join(' ');
+  const found = await results('how-full/stops', `?find=${encodeURIComponent(part.toLowerCase())}`);
+  assert.ok(
+    found.stations.some((s) => s.id === station.id),
+    `found by "${part}"`,
+  );
+  assert.ok(found.stations.every((s) => s.name.toLowerCase().includes(part.toLowerCase())));
+  const nothing = await results('how-full/stops', '?find=no%25such_stop');
+  assert.deepEqual(nothing.stations, []);
+  step('a station is found by part of its name (FR-30)');
 } finally {
   await removeHowFullRuns(sql, seeded);
   await sql.end();

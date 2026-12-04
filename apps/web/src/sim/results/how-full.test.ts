@@ -1,6 +1,13 @@
 import { cellKey, gridOf, noTrips, countTrip, type Departure } from '@gtfs-editor/core';
 import { describe, expect, it } from 'vitest';
-import { cellText, changeText, columnLabel, departuresOf, stepsText } from './how-full.ts';
+import {
+  cellText,
+  changeText,
+  columnLabel,
+  departuresOf,
+  quarterRows,
+  stepsText,
+} from './how-full.ts';
 
 // BRD how-full-chart FR-14: a square of the grid in words.
 const dep = (load: number, places = 100, leftBehind = 0): Departure => ({
@@ -58,7 +65,7 @@ describe('columnLabel', () => {
 describe('departuresOf and stepsText', () => {
   it('reads departures six numbers at a time', () => {
     const rows = [0, 2, 100, 5, 60, 0, 1, 3, 200, 61, 60, 4];
-    expect(departuresOf({ trips: [], rows, figures: noTrips() })).toEqual([
+    expect(departuresOf({ rows })).toEqual([
       { trip: 0, station: 2, depart: 100, load: 5, places: 60, leftBehind: 0 },
       { trip: 1, station: 3, depart: 200, load: 61, places: 60, leftBehind: 4 },
     ]);
@@ -73,5 +80,33 @@ describe('departuresOf and stepsText', () => {
       '23 trips with anyone aboard, by the fullest each gets: 20 under 25%, 3 over 100%',
     );
     expect(stepsText(noTrips())).toBe('No trips with anyone aboard');
+  });
+});
+
+describe('quarterRows', () => {
+  it('adds up each quarter of an hour, with none skipped (AC-FR-28.1)', () => {
+    const at = (depart: number, leftBehind: number): Departure => ({
+      ...dep(10),
+      depart,
+      leftBehind,
+    });
+    const rows = quarterRows(
+      [at(54000, 3), at(54100, 4), at(56700, 1)],
+      [at(54899, 9)],
+      [
+        [54000, 85, 240],
+        [55800, 12, 0],
+      ],
+    );
+    expect(rows.map((r) => r.start)).toEqual([54000, 54900, 55800, 56700]);
+    expect(rows[0]).toEqual({
+      start: 54000,
+      a: { leftBehind: 7, waiting: 85 },
+      b: { leftBehind: 9, waiting: 240 },
+    });
+    expect(rows[1].a).toEqual({ leftBehind: 0, waiting: 0 });
+    expect(rows[2].a.waiting).toBe(12);
+    expect(rows[3].a.leftBehind).toBe(1);
+    expect(quarterRows([], [], [])).toEqual([]);
   });
 });
