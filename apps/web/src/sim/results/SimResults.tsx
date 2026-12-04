@@ -16,6 +16,7 @@ import {
   resultsUrl,
   signed,
   useResults,
+  whenPhrase,
   whoPhrase,
   type Capacities,
   type JourneyTimes,
@@ -93,7 +94,11 @@ export function SimResults() {
               : o
                 ? 'on its own: nothing to compare it with'
                 : ' '}
-            {state.band !== null ? ` · ${DAY_BANDS[state.band].label} only` : ''}
+            {state.range
+              ? ` · ${whenPhrase(state)} only`
+              : state.band !== null
+                ? ` · ${DAY_BANDS[state.band].label} only`
+                : ''}
             {run.area ? (
               <span title={`${areaText(run.area)}.`}> · bounded to {run.area.name ?? 'a box'}</span>
             ) : (
@@ -200,10 +205,17 @@ export function SimResults() {
               <span className="muted">When</span>
               <select
                 className="day-select"
-                value={state.band ?? ''}
-                onChange={(e) =>
-                  update({ band: e.target.value === '' ? null : Number(e.target.value) })
-                }
+                value={state.range ? 'range' : (state.band ?? '')}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value !== 'range')
+                    return update({ band: value === '' ? null : Number(value), range: null });
+                  // Start from the part of the day that was chosen, or the evening peak.
+                  const band = DAY_BANDS[state.band ?? 3];
+                  update({
+                    range: [band.from, Number.isFinite(band.to) ? band.to : 24 * 3600],
+                  });
+                }}
               >
                 <option value="">All day</option>
                 {DAY_BANDS.map((band, i) => (
@@ -211,8 +223,32 @@ export function SimResults() {
                     {bandLabel(band)}
                   </option>
                 ))}
+                <option value="range">Between two times ...</option>
               </select>
             </label>
+            {state.range && (
+              <span className="results-pick small">
+                {([0, 1] as const).map((end) => (
+                  <input
+                    key={end}
+                    type="time"
+                    className="day-select"
+                    aria-label={end === 0 ? 'From' : 'Until'}
+                    value={formatSecs(state.range![end] % (24 * 3600))}
+                    onChange={(e) => {
+                      const [h, m] = e.target.value.split(':').map(Number);
+                      if (!Number.isFinite(h) || !Number.isFinite(m)) return;
+                      const next: [number, number] = [...state.range!];
+                      next[end] = h * 3600 + m * 60;
+                      // An end before the start means past midnight: 23:00 to 01:00.
+                      if (next[1] <= next[0]) next[1] += 24 * 3600;
+                      if (next[1] - next[0] > 24 * 3600) next[1] -= 24 * 3600;
+                      update({ range: next });
+                    }}
+                  />
+                ))}
+              </span>
+            )}
           </div>
 
           <div className="results-body">

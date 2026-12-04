@@ -100,6 +100,10 @@ export interface SimResultsState {
   vs: number | null;
   /** The part of the day, as an index into DAY_BANDS; null for all day. */
   band: number | null;
+  /** Two times of the owner's own choosing, in seconds, in place of a part of the day; null for none. */
+  range: [number, number] | null;
+  /** The station opened in the How full tab. */
+  fullStop: { id: number; name: string } | null;
   /** The line opened in the Lines tab, and in the How full tab. */
   lineId: number | null;
   /** The people picked out, for the People tab and "Through here" on the map; null for none. */
@@ -122,18 +126,34 @@ export interface SimMapState {
 export function resultsUrl(
   runId: number,
   what: string,
-  state: Pick<SimResultsState, 'vs' | 'band'>,
+  state: Pick<SimResultsState, 'vs' | 'band'> & { range?: [number, number] | null },
   more: Record<string, string> = {},
 ) {
   const params = new URLSearchParams(more);
   if (state.vs !== null) params.set('vs', String(state.vs));
-  if (state.band !== null) {
+  if (state.range) {
+    params.set('from', String(state.range[0]));
+    params.set('to', String(state.range[1]));
+  } else if (state.band !== null) {
     const band = DAY_BANDS[state.band];
     params.set('from', String(band.from));
     if (Number.isFinite(band.to)) params.set('to', String(band.to));
   }
   const query = params.toString();
   return `/api/sim-runs/${runId}/results/${what}${query ? `?${query}` : ''}`;
+}
+
+/** The hours chosen, to follow a place in a sentence: "between 15:00 and 19:00"; empty for all day. */
+export function whenPhrase(state: Pick<SimResultsState, 'band' | 'range'>): string {
+  const clock = (secs: number) =>
+    `${String(Math.floor(secs / 3600)).padStart(2, '0')}:${String(Math.floor((secs % 3600) / 60)).padStart(2, '0')}`;
+  if (state.range) return `between ${clock(state.range[0])} and ${clock(state.range[1])}`;
+  if (state.band === null) return '';
+  const band = DAY_BANDS[state.band];
+  if (band.from === 0) return `before ${clock(band.to)}`;
+  return Number.isFinite(band.to)
+    ? `between ${clock(band.from)} and ${clock(band.to)}`
+    : `after ${clock(band.from)}`;
 }
 
 export interface Fetched<T> {

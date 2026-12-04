@@ -93,6 +93,7 @@ export function App() {
         open: false,
         vs: null,
         lineId: null,
+        fullStop: null,
         who: null,
       },
       simMap: { ...useStore.getState().simMap, layer: 'none' },

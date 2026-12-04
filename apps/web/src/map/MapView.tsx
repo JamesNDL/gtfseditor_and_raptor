@@ -1382,6 +1382,7 @@ export function MapView({ onVehicleCount }: Props) {
   const simRunId = useStore((s) => s.simRunId);
   const simVs = useStore((s) => s.simResults.vs);
   const simBand = useStore((s) => s.simResults.band);
+  const simRange = useStore((s) => s.simResults.range);
   const simMap = useStore((s) => s.simMap);
   const simAlone = useStore((s) => {
     const run = s.simRuns.find((r) => r.id === s.simRunId);
@@ -1420,7 +1421,7 @@ export function MapView({ onVehicleCount }: Props) {
       };
     }
     const controller = new AbortController();
-    const state = { vs: simVs, band: simBand };
+    const state = { vs: simVs, band: simBand, range: simRange };
     const failed = (err: Error) => {
       if (!controller.signal.aborted) setSimData({ error: err.message });
     };
@@ -1457,7 +1458,7 @@ export function MapView({ onVehicleCount }: Props) {
       ).then((places) => setSimData({ places }), failed);
     }
     return () => controller.abort();
-  }, [simRunId, simLayer, simVs, simBand, simMap.by, simMap.end, simWhoKey]);
+  }, [simRunId, simLayer, simVs, simBand, simRange, simMap.by, simMap.end, simWhoKey]);
 
   useEffect(() => {
     const map = mapRef.current;

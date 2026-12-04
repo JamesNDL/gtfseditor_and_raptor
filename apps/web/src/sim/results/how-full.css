@@ -250,3 +250,105 @@
   border-radius: 2px;
   pointer-events: none;
 }
+
+/* The headline measures: tiles, then the same in sentences with a button to copy them. */
+.how-full-all {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.how-full-measures {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.how-full-tile .tile-label {
+  white-space: normal;
+}
+
+.how-full-words {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.results-body .how-full-words p {
+  flex: 1;
+  margin: 0;
+  max-width: 110ch;
+}
+
+.how-full-find {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+/* A station through the day, a quarter of an hour at a time. */
+.how-full-quarter-charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: flex-end;
+}
+
+.how-full-quarters {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.how-full-quarters h4 {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+}
+
+.how-full-quarter-bars {
+  display: flex;
+  gap: 2px;
+  height: 96px;
+  overflow-x: auto;
+}
+
+.how-full-quarter {
+  flex: 1 0 9px;
+  max-width: 28px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.how-full-quarter-pair {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  border-bottom: 1px solid var(--border);
+}
+
+.how-full-quarter-pair i {
+  flex: 1;
+  min-height: 0;
+  border-radius: 2px 2px 0 0;
+}
+
+.how-full-quarter-pair i.now,
+.how-full-swatch.now {
+  background: var(--series-1);
+}
+
+.how-full-quarter-pair i.before,
+.how-full-swatch.before {
+  background: var(--before);
+}
+
+.how-full-quarter span {
+  height: 14px;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: visible;
+  font-variant-numeric: tabular-nums;
+}

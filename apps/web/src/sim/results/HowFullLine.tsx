@@ -7,6 +7,7 @@ import { Badge, fmt } from '../../shared/ui/parts.tsx';
 import { lineName, resultsUrl, useResults } from '../results.ts';
 import type { SimRun } from '../sim-api.ts';
 import { HowFullGrid, type GridView } from './HowFullGrid.tsx';
+import { HowFullMeasures } from './HowFullMeasures.tsx';
 import { ChangeKey, FullKey } from './HowFullParts.tsx';
 import { percent, type FullLine, type FullLineDetail } from './how-full.ts';
 
@@ -143,6 +144,7 @@ export function HowFullLine({
           </label>
         )}
       </div>
+      <HowFullMeasures run={run} where={`On the ${lineName(line)}`} line={line.id} />
       <p className="muted small">
         {way.from} to {way.to}. {figures(against ? 'This run' : 'In all', way.a.figures)}
         {way.b ? `. ${figures('Other run', way.b.figures)}` : ''}.

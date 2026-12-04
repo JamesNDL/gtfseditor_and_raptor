@@ -314,7 +314,7 @@ export function PeopleTab({ run, compared }: { run: SimRun; compared: boolean })
   useEffect(() => {
     setLimit(100);
     setChosen(null);
-  }, [key, run.id, state.vs, state.band]);
+  }, [key, run.id, state.vs, state.band, state.range]);
   const list = useResults<PeopleList>(
     resultsUrl(run.id, 'people', state, {
       who: key,

@@ -226,7 +226,8 @@ apps/web/src/
                     JourneySets.tsx ("Manage": rename and delete sets of journeys), demand-label.ts, wizard.css
     library/        SimLibrary.tsx, library.css
     results/        SimResults.tsx, SimResultsPeople.tsx, LineStops.tsx, line-stops.ts, SimFigures.tsx, SimMapKey.tsx, results.ts, loads.ts,
-                    HowFullTab.tsx, HowFullLine.tsx, HowFullGrid.tsx, HowFullStops.tsx, HowFullParts.tsx, how-full.ts, how-full-draw.ts,
+                    HowFullTab.tsx, HowFullLine.tsx, HowFullGrid.tsx, HowFullStops.tsx, HowFullStation.tsx, HowFullQuarters.tsx,
+                    HowFullMeasures.tsx, HowFullParts.tsx, how-full.ts, how-full-draw.ts,
                     how-full.css (the "How full" tab, D60),
                     results.css (the window), results-charts.css, results-tabs.css (Lines, Patterns, People)
   analysis/         the Access pane (access analysis): AnalysisPanel.tsx, its stores and map clicks at the top,
@@ -386,3 +387,8 @@ Rule this work depends on: the router never reads the database; the API joins th
 | `apps/web/src/sim/results/how-full.ts` | What the routes answer, the colours of both scales, and a square in words (tested) |
 | `apps/api/test/how-full-seed.mjs`, `how-full.e2e.mjs` | Two runs made by hand from the test feed, and the fixture suite on them (`E2E_ONLY="how full"`) |
 | `apps/web/test/run-how-full-check.mjs` | `npm run test:how-full`: its own throwaway stack (database `gtfs_t26_hf`, API 3141, web 5203) and a headless browser through the tab |
+| `packages/core/src/how-full-measures.ts` | The measures (D61): `Crowding` (the sums), `crowdingShares`, and `crowdingSummary` (the same in sentences) |
+| `apps/api/src/sim/results-how-full-measures.ts` | `.../how-full/summary` (network, `?line=`, `?stop=`) and `.../how-full/stops/:stop` (one station: departures by line, waiting by quarter hour). `.../how-full/stops?find=` finds stations by name |
+| `apps/web/src/sim/results/HowFullMeasures.tsx` | The tiles and the sentences with Copy, used for the network, a line and a station |
+| `apps/web/src/sim/results/HowFullStation.tsx`, `HowFullQuarters.tsx` | A station's own view: measures, left behind and waiting by quarter hour, and the grid with a row for each line |
+| `apps/web/src/sim/results.ts`, `SimResults.tsx` | `range` (any two times, in place of a part of the day), `whenPhrase`, and the two time boxes beside "When" |

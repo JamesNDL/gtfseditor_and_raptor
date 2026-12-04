@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 4 Dec 2026 |
-| Status | **Approved** |
-| Version | 1.0 |
+| Status | **Approved** at 1.0; the changes of 1.1 (parts D and E) are built and wait for the owner's word |
+| Version | 1.1 |
 | Owner | Project owner |
 | Source | The owner's request of 4 Dec 2026 ("a better way to visualise how full vehicles are, like a comparison chart") and answers the same day. The case in hand: the B1 was made more frequent, to see what that does |
 
@@ -48,6 +48,7 @@
 |---|---|---|---|---|---|
 | 0.1 | 4 Dec 2026 | Created | How full vehicles are can be seen today only as colours on the map and trip diagrams at one moment, as one "fullest" figure for each line, and as a chart of one trip. None of these shows a whole line through the day, or one run against another | Added FR-1 to FR-21, NFR-1 to NFR-5 | — |
 | 1.0 | 4 Dec 2026 | Approved as written; Q1 answered; the glossary terms added; I3 and "As built" added | The owner read the draft's summary and said "go build" | None changed | Owner, 4 Dec 2026 |
+| 1.1 | 4 Dec 2026 | Added part D (headline measures, and the same in sentences that can be copied) and part E (any two times; a station's own view; finding a station by name). FR-19 changed: clicking a station opens its view, and "Show on the map" does what the click did | The owner, having used the grid: "I need some way to provide high level metrics to explain what the difference is in how full the vehicles are and how many left behind", and "for periods of time as well, for particular spots": crowding at Wynyard in the afternoon | Added FR-22 to FR-30; changed FR-19 | Asked for and answered by the owner, 4 Dec 2026; not yet read as written |
 
 ---
 
@@ -112,6 +113,21 @@ Parts A to C, for every mode, for runs on the published day and on scenarios, wi
 
 - **FR-20.** Where vehicle capacities are placeholders or assumed, the tab says so in the words the results already use, on the list and on the grid.
 - **FR-21.** While results load the tab says so; if they cannot be read it says why in plain words and leaves the rest of the window working. A line with trips but no passengers in the direction shown says "Nobody rode this direction" in place of an empty grid.
+
+**Part D: headline measures** (added in 1.1)
+
+- **FR-22.** A row of tiles gives the measures of how full vehicles are: at the top of the tab for the whole network, and above a line's grid for that line. Each tile has this run's figure and, with another run, what it was there and the change. The tiles: times a passenger was left behind; people left behind at least once (the network only); the share of the time passengers spend aboard that is in vehicles over 85% full; trips full or over at some stop, of the trips with anyone aboard; how full the vehicle of the average passenger is; and the share of the places offered that were used.
+- **FR-23.** Time aboard is counted stretch by stretch: the passengers aboard on leaving a stop, for as long as the vehicle takes to reach the next. Pointing at a tile says how its figure is worked out.
+- **FR-24.** Under the tiles the same is said in plain sentences ("Across the network, passengers were left behind by a full vehicle 1,240 times, 2,670 fewer than in the other run ..."), with a button that copies them.
+
+**Part E: a time and a place** (added in 1.1)
+
+- **FR-25.** "When" in the results window can be any two times ("Between two times ..."), as well as all day or a part of the day. Every tab and the map follow it, as they follow a part of the day.
+- **FR-26.** Clicking a station in the list of stops opens that station's own view in the tab, with a way back and "Show on the map".
+- **FR-27.** The station's view has the tiles and sentences of part D for the vehicles leaving it in the hours chosen. It counts departures in place of trips, and adds the most passengers waiting there at once.
+- **FR-28.** Two charts show the station a quarter of an hour at a time, this run beside the other: passengers left behind, and the most waiting at once.
+- **FR-29.** A grid like a line's has a row for each line and direction that leaves the station (the one that leaves most behind first) and time across, with the same switches for run, width of column and what a square stands for.
+- **FR-30.** A box over the list of stops finds a stop or station by part of its name, however quiet it is; names that start with what was typed come first.
 
 ### Non-functional requirements
 
@@ -181,6 +197,15 @@ It has worked when the owner can say, for the B1 change, without opening a singl
 - **AC-FR-20.1** Given a run whose capacities are all placeholders, then the list and the grid carry the notice.
 - **AC-FR-21.1** Given the server does not answer, then the tab says so and the other tabs still work.
 - **AC-FR-21.2** Given a direction nobody rode, then the grid's place says "Nobody rode this direction".
+- **AC-FR-22.1** Given a run set against another, then the top of the tab has the six tiles, each with what it was and the change; given a line is open, the same tiles for that line, without people left behind.
+- **AC-FR-23.1** Given 1,000 passenger seconds of which 60 are in vehicles over 85% full, then the tile says 6%.
+- **AC-FR-24.1** Given 1,240 times left behind against 3,910, then the sentence reads "1,240 times, 2,670 fewer than in the other run (3,910, down 68%)", and Copy puts the sentences on the clipboard.
+- **AC-FR-25.1** Given "Between two times" and 15:00 to 19:00, then the lists, the grid, the tiles and the sentences count only those hours, and the sentences say "between 15:00 and 19:00".
+- **AC-FR-26.1** Given a station is clicked in the list, then its view opens; "Show on the map" folds the window and opens the station on the map.
+- **AC-FR-27.1** Given a station, then the tiles count departures ("3 of 40 departures full") and give the most waiting at once.
+- **AC-FR-28.1** Given departures that left 3 and 4 behind between 15:00 and 15:15, then that quarter's bar is 7; quarters with nothing are shown empty, not skipped.
+- **AC-FR-29.1** Given a station two lines leave, then the grid has a row for each line and direction, named by the line and where it goes.
+- **AC-FR-30.1** Given "wynyard" is typed, then "Wynyard Station" is listed before "Woodville Rd At Wynyard St", whether or not anything left it full.
 - **AC-NFR-1.1** On the real feed, a whole-day run: the list within 2 s and the grid of the line with the most trips within 2 s, measured and written down.
 - **AC-NFR-1.2** Changing view, slot width or "fullest / all together" on a loaded grid makes no request to the server.
 - **AC-NFR-2.1** With no mouse: open the tab, open a line, change each switch, move across squares and hear their figures.
@@ -226,3 +251,16 @@ Built on the branch `feature/how-full-chart` (decision D60 in `docs/architecture
 - **NFR-4, met**: no migration, nothing stored.
 - **Tests**: unit tests in `packages/core/src/how-full.test.ts` and `apps/web/src/sim/results/how-full.test.ts`; a fixture suite `apps/api/test/how-full.e2e.mjs` on two runs made by hand, as the fixture cannot run the simulator (`how-full-seed.mjs`); a browser check, `npm run test:how-full`. Looked at in a browser on two real runs (the Newcastle crowding check and the whole network). **Not run: `npm run test:ui`, `test:sim` and `test:e2e`** (the dev servers and the journey router were down). The owner's B1 run has not been looked at with it.
 - **I1 stands**: the map's and trip diagrams' top step is still labelled "over 100%" and still takes vehicles at exactly 100%.
+
+## As built, version 1.1 (4 Dec 2026)
+
+Parts D and E, on the branch `feature/how-full-measures` (decision D61).
+
+- **FR-22**: "people left behind" is shown for the network only, and only while the run's journeys are kept (not for an archived run): it is counted from people's journeys, which do not say on which line or at which stop. Everywhere, "times left behind" is the count.
+- **FR-22, places used**: a trip that carried nobody all day is not in a run's results (I3), so "places used" is of the trips that carried someone, and reads higher than it is. The tile says so.
+- **FR-25**: the two times are typed as clock times; an end before the start is taken as past midnight (23:00 to 01:00).
+- **FR-27, most waiting**: across several platforms or stands it is the most it can have been: each one's fullest moment in a quarter of an hour is recorded, but not whether they fall together. It is shown only for the station as a whole.
+- **FR-29**: columns are 15, 30 or 60 minutes; "every trip" is not offered, as the rows are lines.
+- **A station is what the feed groups**: "Wynyard Station" (found on the real Sydney run) is one station; a bus stop is usually on its own, so the stands of an interchange may be listed apart.
+- **NFR-1, missed for the network on a big run**: the network's measures took 4.7 s the first time on the whole-network run (59,014 trips) and 2.0 s on the Sydney run; after that the answer is kept. A line's took 0.3 s and a station's 0.3 to 0.8 s. The tiles load on their own, so the lists and grids do not wait for them.
+- **Tests**: unit tests (`how-full-measures.test.ts`, `how-full.test.ts`); the fixture suite checks every sum against the rows, stretch by stretch, for the network, a line and a station in chosen hours; the browser check opens a station found by name in 07:00 to 09:00. Looked at in a browser on the real Newcastle run (Newcastle Interchange, 15:00 to 19:00). **Not checked: the owner's Wynyard case with a run of the B1 change; typing in the two time boxes (the check sets the times directly); Copy's effect on the clipboard; a screen reader. Not run: `npm run test:ui`, `test:sim`, `test:e2e`.**

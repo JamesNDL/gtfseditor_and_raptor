@@ -8,6 +8,7 @@ import {
   formatSecs,
   type Cell,
   type Columns,
+  type Crowding,
   type Departure,
   type How,
   type TripSteps,
@@ -79,7 +80,25 @@ export interface FullStations {
   }[];
 }
 
-export function departuresOf(side: FullSide | null): Departure[] {
+/** The headline measures of both runs, over the network, a line or a station. */
+export interface FullSummary {
+  a: Crowding;
+  b: Crowding | null;
+}
+
+/** One station: its departures by line, and the most waiting in each quarter hour. */
+export interface FullStation {
+  station: { id: number; name: string; lon: number | null; lat: number | null };
+  /** Each line and direction that leaves here: the rows of the grid. */
+  lines: { id: number; name: string; color: string | null; to: string }[];
+  /** Departures as six numbers, as a line's are; the second is the row of `lines`. */
+  a: number[];
+  b: number[] | null;
+  /** Quarter hour, and the most waiting in it in this run and the other. */
+  waiting: [number, number, number][];
+}
+
+export function departuresOf(side: Pick<FullSide, 'rows'> | null): Departure[] {
   const out: Departure[] = [];
   const r = side?.rows ?? [];
   for (let i = 0; i + 5 < r.length; i += 6)
@@ -170,4 +189,46 @@ export function stepsText(steps: TripSteps): string {
     .filter(Boolean);
   if (steps.unknown > 0) parts.push(`${n(steps.unknown)} places not known`);
   return `${n(steps.trips)} trip${steps.trips === 1 ? '' : 's'} with anyone aboard, by the fullest each gets: ${parts.join(', ')}`;
+}
+
+/** One quarter of an hour at a station, in this run (a) and the other (b). */
+export interface QuarterRow {
+  start: number;
+  a: { leftBehind: number; waiting: number };
+  b: { leftBehind: number; waiting: number };
+}
+
+/**
+ * A station's quarters of an hour, from the first with anything in it to the last, none skipped:
+ * passengers left behind by the departures of each, and the most waiting in it.
+ */
+export function quarterRows(
+  a: Departure[],
+  b: Departure[],
+  waiting: [number, number, number][],
+): QuarterRow[] {
+  const rows = new Map<number, QuarterRow>();
+  const at = (secs: number) => {
+    const start = Math.floor(secs / 900) * 900;
+    let row = rows.get(start);
+    if (!row) {
+      row = { start, a: { leftBehind: 0, waiting: 0 }, b: { leftBehind: 0, waiting: 0 } };
+      rows.set(start, row);
+    }
+    return row;
+  };
+  for (const d of a) at(d.depart).a.leftBehind += d.leftBehind;
+  for (const d of b) at(d.depart).b.leftBehind += d.leftBehind;
+  for (const [start, mine, other] of waiting) {
+    const row = at(start);
+    row.a.waiting = mine;
+    row.b.waiting = other;
+  }
+  if (!rows.size) return [];
+  const starts = [...rows.keys()];
+  const first = Math.min(...starts);
+  const last = Math.max(...starts);
+  const out: QuarterRow[] = [];
+  for (let start = first; start <= last; start += 900) out.push(at(start));
+  return out;
 }

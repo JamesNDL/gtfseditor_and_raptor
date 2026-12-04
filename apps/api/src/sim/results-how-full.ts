@@ -5,6 +5,7 @@ import { countTrip, noTrips, orderStations, type TripSteps } from '@gtfs-editor/
 import type { FastifyInstance } from 'fastify';
 import type { QueryValue, Sql } from '@gtfs-editor/gtfs/db';
 import { fail } from '../http.ts';
+import { registerHowFullMeasures } from './results-how-full-measures.ts';
 
 /** What results-read.ts lends: the pair of runs asked for, its cache, and how lines are counted. */
 export interface ResultHelpers {
@@ -12,8 +13,9 @@ export interface ResultHelpers {
     req: { params: unknown; query: unknown; url: string },
     needsJourneys: boolean,
   ) => Promise<{
-    run: { id: number };
-    vs: { id: number } | null;
+    run: { id: number; archived: boolean };
+    vs: { id: number; archived: boolean } | null;
+    query: Record<string, string | undefined>;
     a: number;
     b: number;
     band: [number, number];
@@ -46,6 +48,7 @@ interface Call {
 
 export function registerHowFullRoutes(app: FastifyInstance, sql: Sql, h: ResultHelpers) {
   const { pair, cached, lineOf } = h;
+  registerHowFullMeasures(app, sql, h);
   const capacityOf = (run: unknown) => h.capacityOf(run as never);
 
   /** Every line with anyone aboard in either run: its trips by the step of their fullest moment. */
@@ -201,6 +204,13 @@ export function registerHowFullRoutes(app: FastifyInstance, sql: Sql, h: ResultH
    */
   app.get('/api/sim-runs/:id/results/how-full/stops', async (req) => {
     const p = await pair(req, false);
+    // ?find= lists the stations whose names hold the text, however quiet, in place of the fullest.
+    const find = (p.query.find ?? '').trim();
+    // The text as a pattern that matches it anywhere in a name, its own % and _ taken literally.
+    const anywhere = `%${find.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const wanted = find
+      ? sql`and coalesce(s.parent_id, s.id) in (select n.id from stops n where n.name ilike ${anywhere})`
+      : sql`and (l.left_behind > 0 or (l.capacity > 0 and l.load * 2 >= l.capacity))`;
     return cached(p.key, async () => {
       const rows = await sql`
         select coalesce(s.parent_id, s.id) as station, l.run_id = ${p.a} as "isA",
@@ -212,7 +222,7 @@ export function registerHowFullRoutes(app: FastifyInstance, sql: Sql, h: ResultH
         from sim_trip_loads l join stops s on s.id = l.stop_id
         left join trips t on t.id = l.trip_id left join routes r on r.id = t.route_id
         where l.run_id in (${p.a}, ${p.b}) and l.depart >= ${p.band[0]} and l.depart < ${p.band[1]}
-          and (l.left_behind > 0 or (l.capacity > 0 and l.load * 2 >= l.capacity))
+          ${wanted}
         group by 1, 2`;
       type Side = {
         leftBehind: number;
@@ -235,7 +245,7 @@ export function registerHowFullRoutes(app: FastifyInstance, sql: Sql, h: ResultH
       const size = (s: { a: Side; b: Side }) =>
         (s.a.leftBehind * 1e6 + s.a.full) * 1e9 + s.b.leftBehind * 1e3 + s.b.full;
       const kept = [...byStation]
-        .filter(([, s]) => size(s) > 0)
+        .filter(([, s]) => find !== '' || size(s) > 0)
         .sort((x, y) => size(y[1]) - size(x[1]))
         .slice(0, STATIONS);
       const ids = kept.map(([id]) => id);
@@ -259,17 +269,26 @@ export function registerHowFullRoutes(app: FastifyInstance, sql: Sql, h: ResultH
         vs: p.vs?.id ?? null,
         capacity: capacityOf(p.run),
         anyLeftBehind: kept.some(([, s]) => s.a.leftBehind + s.b.leftBehind > 0),
-        stations: kept.map(([id, s]) => {
-          const stop = stopOf.get(id);
-          return {
-            id,
-            name: (stop?.name as string) ?? 'A stop',
-            lon: stop?.lon ?? null,
-            lat: stop?.lat ?? null,
-            a: named(s.a),
-            b: p.vs ? named(s.b) : null,
-          };
-        }),
+        stations: kept
+          .map(([id, s]) => {
+            const stop = stopOf.get(id);
+            return {
+              id,
+              name: (stop?.name as string) ?? 'A stop',
+              lon: stop?.lon ?? null,
+              lat: stop?.lat ?? null,
+              a: named(s.a),
+              b: p.vs ? named(s.b) : null,
+            };
+          })
+          // Found by name: a name that starts with the text comes before one that only holds it
+          // ("Wynyard Station" before "Woodville Rd At Wynyard St"). The sort keeps the rest in order.
+          .sort((x, y) =>
+            find === ''
+              ? 0
+              : Number(y.name.toLowerCase().startsWith(find.toLowerCase())) -
+                Number(x.name.toLowerCase().startsWith(find.toLowerCase())),
+          ),
       };
     });
   });

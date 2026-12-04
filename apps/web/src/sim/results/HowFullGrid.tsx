@@ -34,6 +34,7 @@ export function HowFullGrid({
   columns,
   how,
   names,
+  label,
 }: {
   way: FullDirection;
   view: GridView;
@@ -41,6 +42,8 @@ export function HowFullGrid({
   how: How;
   /** What each run is called. */
   names: { a: string; b: string | null };
+  /** What the grid is, for a screen reader; a line's direction when left out. */
+  label?: string;
 }) {
   const theme = useStore((s) => s.theme);
   const scroller = useRef<HTMLDivElement>(null);
@@ -169,7 +172,8 @@ export function HowFullGrid({
       box.scrollTop = top + ROW - box.clientHeight;
   };
 
-  if (!rows || !grid.count) return <p className="note">Nobody rode this direction.</p>;
+  if (!rows || !grid.count)
+    return <p className="note">{label ? 'Nothing to show.' : 'Nobody rode this direction.'}</p>;
 
   return (
     <>
@@ -181,7 +185,7 @@ export function HowFullGrid({
         ref={scroller}
         tabIndex={0}
         role="application"
-        aria-label={`How full, ${way.from} to ${way.to}: ${rows} stations down, ${grid.count} columns of time across. Arrow keys move from square to square.`}
+        aria-label={`${label ?? `How full, ${way.from} to ${way.to}`}: ${rows} rows down, ${grid.count} columns of time across. Arrow keys move from square to square.`}
         onKeyDown={(e) => {
           const by: Record<string, [number, number]> = {
             ArrowUp: [-1, 0],

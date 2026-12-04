@@ -1,5 +1,6 @@
 // The fullest stops of the "How full" tab (BRD how-full-chart, part C).
 import { formatSecs } from '@gtfs-editor/core';
+import { useEffect, useState } from 'react';
 import { useStore } from '../../app/store.ts';
 import { resultsUrl, useResults } from '../results.ts';
 import type { SimRun } from '../sim-api.ts';
@@ -9,24 +10,30 @@ import { percent, type FullStations } from './how-full.ts';
 /** The stations where vehicles leave fullest (part C). */
 export function HowFullStops({ run, compared }: { run: SimRun; compared: boolean }) {
   const state = useStore((s) => s.simResults);
-  const stops = useResults<FullStations>(resultsUrl(run.id, 'how-full/stops', state));
+  const [typed, setTyped] = useState('');
+  const [find, setFind] = useState('');
+  // Asked of the server a moment after the typing stops, and only for two letters or more.
+  useEffect(() => {
+    const wanted = typed.trim().length >= 2 ? typed.trim() : '';
+    const timer = setTimeout(() => setFind(wanted), 300);
+    return () => clearTimeout(timer);
+  }, [typed]);
+  const stops = useResults<FullStations>(
+    resultsUrl(run.id, 'how-full/stops', state, find ? { find } : {}),
+  );
+  /** Opens the station's own view in this tab. */
   const show = (s: FullStations['stations'][number]) => {
     const store = useStore.getState();
-    // The window folds to its title bar: open, it would cover the station on the map.
     store.set({
-      simResults: { ...store.simResults, small: true },
-      ...(s.lon !== null && s.lat !== null
-        ? { fitBounds: [s.lon - 0.004, s.lat - 0.003, s.lon + 0.004, s.lat + 0.003] }
-        : {}),
+      simResults: { ...store.simResults, fullStop: { id: s.id, name: s.name }, lineId: null },
     });
-    store.open({ kind: 'station', id: s.id });
   };
   const data = stops.data;
   return (
     <section className="how-full-stops">
       <h3>
-        Fullest stops
-        {data && data.stations.length > 0 && (
+        {find ? 'Stops by name' : 'Fullest stops'}
+        {!find && data && data.stations.length > 0 && (
           <span className="muted small">
             {data.anyLeftBehind
               ? 'the most passengers left behind first'
@@ -34,12 +41,23 @@ export function HowFullStops({ run, compared }: { run: SimRun; compared: boolean
           </span>
         )}
       </h3>
+      <input
+        className="day-select how-full-find"
+        placeholder="Find a stop or station, such as Wynyard"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        aria-label="Find a stop or station"
+      />
       {stops.error ? (
         <p className="note">{stops.error}</p>
       ) : !data ? (
         <p className="muted">Working it out ...</p>
       ) : data.stations.length === 0 ? (
-        <p className="note">No vehicle leaves a stop full, and nobody is left behind.</p>
+        <p className="note">
+          {find
+            ? 'No stop of that name has a departure in these hours.'
+            : 'No vehicle leaves a stop full, and nobody is left behind.'}
+        </p>
       ) : (
         <table className="results-table how-full-table">
           <thead>
@@ -59,7 +77,7 @@ export function HowFullStops({ run, compared }: { run: SimRun; compared: boolean
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') show(s);
                 }}
-                title="Show this station on the map"
+                title="Open this station: its figures, and each line that leaves it"
               >
                 <td>{s.name}</td>
                 <td className="n">
