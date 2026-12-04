@@ -1,6 +1,7 @@
 // Builds a baseline (one service day) from the staged raw feed.
 import type { FeedVersion } from '../feed/feed-cache.ts';
 import type { Tx } from '../db.ts';
+import { lineDefaultsSql } from './line-defaults.ts';
 import { guardReplace, isoDate } from './replace-guard.ts';
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -101,6 +102,8 @@ export async function importBaseline(
      join route_type_modes m on m.route_type = r.route_type::int
      left join staging.agency a on a.agency_id = r.agency_id`,
   );
+
+  await step('vehicle types of lines that have their own', lineDefaultsSql(b));
 
   await step(
     'stops',

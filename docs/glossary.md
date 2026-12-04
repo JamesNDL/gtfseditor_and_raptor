@@ -282,7 +282,7 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 
 **Vehicle type**: a kind of vehicle with its number of cars and seated and standing places, from the vehicle catalogue.
 - *In code*: `vehicle_types` table; `apps/api/src/catalogue/routes.ts`.
-- *Business rules*: every trip resolves to exactly one type: trip, then vehicle day, then line, then mode. Capacities are placeholders until set. Changes in the catalogue apply to every scenario at once (to confirm).
+- *Business rules*: every trip resolves to exactly one type: trip, then vehicle day, then line, then mode. Capacities are placeholders until set. Changes in the catalogue apply to every scenario at once (to confirm). A line can have a type of its own by default, given to it as each day is imported (`line_default_vehicle`, decision D62): the B1 runs the B-Line double-decker bus, 85 seated and 15 standing, the owner's figures.
 - *Related*: Vehicle day.
 
 **Zone** (BRD `access-analysis`, built 26 Nov 2026): an area drawn on the map as a polygon and named, over which an access analysis lays its sample points. Saved and reusable; it can be renamed and deleted.
