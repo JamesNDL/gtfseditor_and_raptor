@@ -74,9 +74,18 @@ export function HowFullLine({
     );
 
   const view: GridView = way.b ? wanted : 'a';
-  // Trips are not the same trips in two runs, so two runs are only ever set slot against slot.
-  const forced = width === 'trip' && (view === 'both' || view === 'change');
-  const columns: Columns = width === 'trip' && !forced ? 'trip' : forced ? 900 : Number(width);
+  // Trips are not the same trips in two runs, so two runs are only ever set slot against slot:
+  // asking for every trip shows one run, and asking for both runs goes back to slots of time.
+  const twoRuns = (v: GridView) => v === 'both' || v === 'change';
+  const columns: Columns = width === 'trip' && !twoRuns(view) ? 'trip' : Number(width) || 900;
+  const pickView = (v: GridView) => {
+    setWanted(v);
+    if (twoRuns(v) && width === 'trip') setWidth('900');
+  };
+  const pickWidth = (w: string) => {
+    setWidth(w);
+    if (w === 'trip' && twoRuns(view)) setWanted('a');
+  };
   const figures = (label: string, f: TripSteps) =>
     `${label}: ${fmt(f.trips)} trip${f.trips === 1 ? '' : 's'} with anyone aboard, ${fmt(f.full)} full or over, the fullest ${f.peak === null ? 'not known' : percent(f.peak)}, ${fmt(f.leftBehind)} left behind`;
 
@@ -113,7 +122,7 @@ export function HowFullLine({
                 key={id}
                 className={view === id ? 'on' : ''}
                 aria-pressed={view === id}
-                onClick={() => setWanted(id)}
+                onClick={() => pickView(id)}
               >
                 {label}
               </button>
@@ -122,7 +131,7 @@ export function HowFullLine({
         )}
         <label className="results-pick small">
           <span className="muted">A column is</span>
-          <select className="day-select" value={width} onChange={(e) => setWidth(e.target.value)}>
+          <select className="day-select" value={width} onChange={(e) => pickWidth(e.target.value)}>
             {WIDTHS.map((w) => (
               <option key={w.value} value={w.value}>
                 {w.label}
@@ -149,10 +158,10 @@ export function HowFullLine({
         {way.from} to {way.to}. {figures(against ? 'This run' : 'In all', way.a.figures)}
         {way.b ? `. ${figures('Other run', way.b.figures)}` : ''}.
       </p>
-      {forced && (
+      {way.b && columns === 'trip' && (
         <p className="muted small">
-          Shown in 15-minute columns: the two runs do not have the same trips, so they are set
-          against each other by time of day.
+          Every trip of {view === 'b' ? 'the other run' : 'this run'} alone. The two runs do not
+          have the same trips, so Both and Change show columns of time.
         </p>
       )}
       {way.mixed && (

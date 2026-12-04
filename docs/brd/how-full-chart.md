@@ -4,7 +4,7 @@
 |---|---|
 | Date | 4 Dec 2026 |
 | Status | **Approved** at 1.0; the changes of 1.1 (parts D and E) are built and wait for the owner's word |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | Project owner |
 | Source | The owner's request of 4 Dec 2026 ("a better way to visualise how full vehicles are, like a comparison chart") and answers the same day. The case in hand: the B1 was made more frequent, to see what that does |
 
@@ -49,6 +49,7 @@
 | 0.1 | 4 Dec 2026 | Created | How full vehicles are can be seen today only as colours on the map and trip diagrams at one moment, as one "fullest" figure for each line, and as a chart of one trip. None of these shows a whole line through the day, or one run against another | Added FR-1 to FR-21, NFR-1 to NFR-5 | — |
 | 1.0 | 4 Dec 2026 | Approved as written; Q1 answered; the glossary terms added; I3 and "As built" added | The owner read the draft's summary and said "go build" | None changed | Owner, 4 Dec 2026 |
 | 1.1 | 4 Dec 2026 | Added part D (headline measures, and the same in sentences that can be copied) and part E (any two times; a station's own view; finding a station by name). FR-19 changed: clicking a station opens its view, and "Show on the map" does what the click did | The owner, having used the grid: "I need some way to provide high level metrics to explain what the difference is in how full the vehicles are and how many left behind", and "for periods of time as well, for particular spots": crowding at Wynyard in the afternoon | Added FR-22 to FR-30; changed FR-19 | Asked for and answered by the owner, 4 Dec 2026; not yet read as written |
+| 1.2 | 4 Dec 2026 | A square of several departures says how many of them were full or over. Choosing "every trip" while Both or Change is shown now shows this run alone, trip by trip; choosing Both or Change goes back to 15 minutes | The owner, using it: the square "just says the fullest was 100%", and "clicking every trip does nothing" (it was shown in 15-minute columns with a line saying why, which read as nothing happening) | Changed FR-12, FR-14, AC-FR-12.2, AC-FR-14.1 | Asked for by the owner, 4 Dec 2026; not yet read as written |
 
 ---
 
@@ -97,9 +98,9 @@ Parts A to C, for every mode, for runs on the published day and on scenarios, wi
 - **FR-9.** A square is coloured by how full vehicles are on leaving that station in that slot. With more than one departure in the slot, a switch chooses between the fullest of them (the default) and all of them together (passengers aboard over places). A slot with no departure is blank; one whose vehicles carry nobody is drawn as empty, which is not the same as blank.
 - **FR-10.** The scale has more steps than the four used elsewhere: empty, about five steps up to 100%, **full** (at 100%) and **over** (above 100%) as its own strong colour. A key beside the grid names each step.
 - **FR-11.** A switch chooses what is shown: **This run**, **Other run**, **Both** (two grids, one above the other, on the same stops and the same time axis) and **Change**. With no other run, only this run is shown and the switch is not.
-- **FR-12.** "Change" colours each square by this run's share of places taken less the other run's, in percentage points: one colour for fuller, another for less full, none for no change, in steps, with its own key. It uses time slots; if "every trip" was chosen it uses 15 minutes and says so (A4). A square with departures in one run only is marked as such, not coloured as a change.
+- **FR-12.** "Change" colours each square by this run's share of places taken less the other run's, in percentage points: one colour for fuller, another for less full, none for no change, in steps, with its own key. It uses time slots: choosing Change (or Both) when "every trip" was chosen goes to 15 minutes, and choosing "every trip" when Change or Both is shown goes to this run alone, with a line saying why (A4). A square with departures in one run only is marked as such, not coloured as a change.
 - **FR-13.** A square where passengers were left behind carries a mark, in every view but Change.
-- **FR-14.** Pointing at a square, or moving to it with the keyboard, shows: the station, the time or slot, how many departures, passengers aboard, places, the percentage, and passengers left behind, for this run and, when there is one, the other run and the difference.
+- **FR-14.** Pointing at a square, or moving to it with the keyboard, shows: the station, the time or slot, how many departures, passengers aboard, places, the percentage, how many of several departures were full or over, and passengers left behind, for this run and, when there is one, the other run and the difference.
 - **FR-15.** The station names and the time header stay in view while the grid is scrolled either way.
 - **FR-16.** Above the grid, the line's figures from FR-3 are repeated for the direction shown, so the grid can be read without going back to the list.
 
@@ -185,10 +186,10 @@ It has worked when the owner can say, for the B1 change, without opening a singl
 - **AC-FR-11.1** Given another run, then This run, Other run, Both and Change are offered; "Both" draws two grids whose columns line up.
 - **AC-FR-11.2** Given no other run, then no view switch is shown.
 - **AC-FR-12.1** Given a slot at 104% in this run and 88% in the other, then Change shows it as fuller by 16 points.
-- **AC-FR-12.2** Given "every trip" and then Change, then the grid is in 15-minute slots and says why.
+- **AC-FR-12.2** Given "every trip" and then Change, then the grid is in 15-minute slots. Given Change and then "every trip", then this run alone is shown trip by trip, with a line saying why.
 - **AC-FR-12.3** Given a slot with departures in this run only, then Change marks it "only in this run".
 - **AC-FR-13.1** Given a departure that left 12 behind, then its square carries the mark in This run, Other run and Both.
-- **AC-FR-14.1** Given the pointer or the keyboard is on a square, then the station, slot, departures, aboard, places, percentage and left behind are shown for each run, with the difference.
+- **AC-FR-14.1** Given the pointer or the keyboard is on a square, then the station, slot, departures, aboard, places, percentage, how many were full or over, and left behind are shown for each run, with the difference.
 - **AC-FR-15.1** Given a grid wider and taller than the window, when it is scrolled, then station names and hours stay in view.
 - **AC-FR-16.1** Given a grid is open, then the direction's trips, trips full, fullest percentage and left behind are above it.
 - **AC-FR-17.1** Given a run with passengers left behind, then the stations are listed with the most left behind first; given none, by departures full or over.
@@ -240,7 +241,7 @@ Built on the branch `feature/how-full-chart` (decision D60 in `docs/architecture
 
 - **FR-9, in part** (I3): a trip that carried nobody all day is not in the results, so its squares are blank, not "empty".
 - **FR-7**: a row is a station that some trip leaves. A station where every trip ends has no row; one where only some trips end has a row for the trips that go on.
-- **FR-11, FR-12**: with "every trip" chosen, Both as well as Change is shown in 15-minute columns, with a line saying why. Two runs' trips do not line up, and AC-FR-11.1 asks that Both's columns do.
+- **FR-11, FR-12**: "every trip" is for one run. Choosing it while Both or Change is shown goes to this run alone, with a line saying why; choosing Both or Change goes back to 15-minute columns. Two runs' trips do not line up, and AC-FR-11.1 asks that Both's columns do.
 - **FR-14**: the figures of a square are shown in a strip above the grid, not in a box beside the pointer. In "every trip" columns the strip gives the run shown only.
 - **FR-17 to FR-19**: the list holds the 60 fullest stations. A bus stop is listed by itself, so the stops either side of a road, which share a name, can both be there. Clicking one folds the window to its title bar, as choosing people does, so the map can be seen.
 - **FR-3**: "Fullest" and "left behind" follow the part of the day chosen, as the Lines tab does: a trip counts for the calls it makes in those hours.
