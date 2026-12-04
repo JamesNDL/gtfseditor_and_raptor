@@ -3,7 +3,7 @@
 import { DAY_BANDS } from '@gtfs-editor/core';
 import { useEffect, useState } from 'react';
 
-export type ResultsTab = 'overview' | 'time' | 'lines' | 'patterns' | 'people';
+export type ResultsTab = 'overview' | 'time' | 'lines' | 'full' | 'patterns' | 'people';
 
 /**
  * A set of people picked out of a run, to list in the People tab and to follow on the map: a
@@ -100,7 +100,7 @@ export interface SimResultsState {
   vs: number | null;
   /** The part of the day, as an index into DAY_BANDS; null for all day. */
   band: number | null;
-  /** The line opened in the Lines tab. */
+  /** The line opened in the Lines tab, and in the How full tab. */
   lineId: number | null;
   /** The people picked out, for the People tab and "Through here" on the map; null for none. */
   who: Who | null;

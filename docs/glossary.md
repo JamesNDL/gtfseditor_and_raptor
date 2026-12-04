@@ -104,6 +104,21 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 **Feed**: the GTFS download from TfNSW, covering many days. A baseline is imported from one day of it.
 - *Related*: Baseline.
 
+**How full** (BRD `how-full-chart`, built 4 Dec 2026): the passengers aboard a vehicle as it leaves a stop, as a share of its places.
+- *In code*: `load` over `capacity` in `sim_trip_loads`; the steps of the scale are `FULL_SCALE` in `packages/core/src/how-full.ts`.
+- *Business rules*: over 100% can happen in a simulation run made with capacity off. The "How full" tab of the results has eight steps (empty, under 25%, 25 to 50%, 50 to 70%, 70 to 85%, 85% to full, full, over 100%); the map and the trip diagrams have four.
+- *Related*: Places, Left behind, How-full grid.
+
+**How-full grid** (BRD `how-full-chart`, built 4 Dec 2026): the chart of one line in one direction with its stations down the side and time across, each square coloured by how full vehicles are as they leave that station. It can show a simulation run, the other run, both, or the change between them.
+- *In code*: `apps/web/src/sim/results/HowFullGrid.tsx`; `gridOf` in `packages/core/src/how-full.ts`.
+- *Business rules*: a square's time is when vehicles leave that station. Two runs are set against each other by time slot, never trip against trip, as their trips are not the same trips. A square with no departure is blank.
+- *Related*: How full, Time slot, Other run.
+
+**Left behind** (BRD `how-full-chart`; in the simulator since 18 Nov 2026): a passenger who could not board a vehicle because it was full. Only in simulation runs made with capacity on.
+- *In code*: `left_behind` in `sim_trip_loads` and `sim_journeys`.
+- *Related*: How full, Places.
+
+
 **Line**: a public transport route that passengers know by a name or number, such as T1, 333 or F1.
 - *Also known as*: route (GTFS `routes`, and in code). Do not confuse with *Stop pattern*, one of the ways a line runs.
 - *In code*: `routes` table.
@@ -135,6 +150,12 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *In code*: `parkingMins` in `AnalysisSettings` (`packages/core/src/analysis/defaults.ts`).
 - *Related*: Access ratio, Traffic factor.
 
+**Other run** (BRD `how-full-chart`; in the results window since 19 Nov 2026): the simulation run that a run's results are set against. For a run on a scenario it is the run on the published day, unless another is chosen in "Compare with".
+- *Also known as*: "before" (in the Lines tab); `vs` and run `b` in code.
+- *Business rules*: two runs can be set against each other only when they were made on the same people.
+- *Related*: Simulation run.
+
+
 **Part**: one side of a line split by a closure, run as a line of its own and named after the original with the side added (B1 becomes B1-N and B1-S).
 - *In code*: a scenario route whose `extra` holds `variantOf` and `side`.
 - *Related*: Closure, Line.
@@ -153,6 +174,12 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 **Pinned trip**: a trip placed by hand. A frequency change leaves it where it is and spaces new trips around it.
 - *Also known as*: "placed by hand".
 - *In code*: `trips.pinned`.
+
+**Places** (BRD `how-full-chart`; in the simulator since 18 Nov 2026): how many passengers a vehicle holds, seated and standing together, from its vehicle type.
+- *Also known as*: capacity (in code, and in "capacity on"). *Do not confuse with* where people are on the map in "Who is affected", which the code calls `places`.
+- *Business rules*: every capacity is still a placeholder (PLAN.md), and the results say so wherever they show how full a vehicle is.
+- *Related*: Vehicle type, How full.
+
 
 **Platform**: one place within a station where a train, tram or ferry stops; a wharf berth for ferries.
 - *In code*: a row in `stops` under a station.
@@ -189,6 +216,12 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *In code*: `scenarios` table; changed trips are new rows owned by the scenario and the originals are marked replaced.
 - *Related*: Baseline, Edit.
 
+**Simulation run** (BRD `how-full-chart`; in the simulator since 18 Nov 2026): one go of the passenger simulator on one timetable (the published day or a scenario) with one set of journeys. Its results are kept until it is removed.
+- *Also known as*: run. *Do not confuse with* *Run time*, or with a *Trip* (one run of a vehicle along a line).
+- *In code*: `sim_runs`.
+- *Related*: Other run, Scenario.
+
+
 **Station**: a place with one or more platforms or stops grouped under it. In the feed every stop, bus stops included, sits under a station; for a bus stop the "station" is usually the pair of stops either side of the road.
 - *In code*: a `stops` row with `location_type = 1`.
 - *Related*: Platform, Stop, Stop across the road.
@@ -213,6 +246,11 @@ Started 23 Nov 2026 from `PLAN.md`, `docs/architecture/system.md` and the code.
 - *Business rules*: a stop pattern with no trips left in a scenario is not listed. Built 1 Dec 2026 (BRD `duplicate-line`): it is opened in Change route from the line panel's "Stop patterns" tab, and can be deleted there, which takes its trips out of the scenario (edit kind `deletePattern`).
 - *Moving trips between them* (built 4 Dec 2026, BRD `move-trips-to-stop-pattern`): trips can be moved to another stop pattern of their line and direction from the trip panel, the trip diagram, or "Move trips here" on the "Stop patterns" tab. See *Move trips*.
 - *Related*: Line, Trip, Change route, Move trips.
+
+**Time slot** (BRD `how-full-chart`, built 4 Dec 2026): a stretch of the clock, 15, 30 or 60 minutes long, that the how-full grid gathers departures into.
+- *Do not confuse with* *Part of the day*, one of five fixed bands.
+- *Related*: How-full grid.
+
 
 **Traffic factor** (BRD `access-analysis`, built 26 Nov 2026): the number a free-flow driving time is multiplied by to allow for traffic, set for each part of the day. Starting values: 1.0 before 06:30 and after 19:00, 1.4 in the morning and evening peaks, 1.2 in the middle of the day.
 - *In code*: `trafficFactors` in `AnalysisSettings` (`packages/core/src/analysis/defaults.ts`); `trafficFactorAt` in `ratio.ts` picks the one for the departure time.
