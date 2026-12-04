@@ -254,6 +254,7 @@ try {
     ['move trips', 'apps/api/test/move-trips.e2e.mjs'],
     ['scenario copy', 'apps/api/test/scenario-copy.e2e.mjs'],
     ['how full', 'apps/api/test/how-full.e2e.mjs'],
+    ['line default vehicle', 'apps/api/test/line-default-vehicle.e2e.mjs'],
     ['analysis', 'apps/api/test/analysis.e2e.mjs'],
     // Last: it adds a day to the database, which the suites above do not expect.
     ['feed', 'apps/api/test/feeds.e2e.mjs'],

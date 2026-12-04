@@ -121,7 +121,8 @@ export function registerFleetRoutes(app: FastifyInstance, sql: Sql) {
       select (exists (select 1 from trips where vehicle_type_id = ${id})
            or exists (select 1 from vehicle_days where vehicle_type_id = ${id})
            or exists (select 1 from routes where vehicle_type_id = ${id})
-           or exists (select 1 from mode_default_vehicle where vehicle_type_id = ${id})) as used`;
+           or exists (select 1 from mode_default_vehicle where vehicle_type_id = ${id})
+           or exists (select 1 from line_default_vehicle where vehicle_type_id = ${id})) as used`;
     if (used.used) throw fail(400, 'This vehicle type is in use, so it cannot be deleted');
     await sql`delete from vehicle_types where id = ${id}`;
     return { ok: true };

@@ -392,3 +392,11 @@ Rule this work depends on: the router never reads the database; the API joins th
 | `apps/web/src/sim/results/HowFullMeasures.tsx` | The tiles and the sentences with Copy, used for the network, a line and a station |
 | `apps/web/src/sim/results/HowFullStation.tsx`, `HowFullQuarters.tsx` | A station's own view: measures, left behind and waiting by quarter hour, and the grid with a row for each line |
 | `apps/web/src/sim/results.ts`, `SimResults.tsx` | `range` (any two times, in place of a part of the day), `whenPhrase`, and the two time boxes beside "When" |
+
+### A line's own default vehicle type (4 Dec 2026, decision D62)
+
+| Part | Purpose |
+|---|---|
+| `packages/gtfs/sql/migrations/0012_line_default_vehicle.sql` | The B-Line bus (85 seated, 15 standing), the table `line_default_vehicle` with the B1 in it, and the same applied to the days already imported |
+| `packages/gtfs/src/import/line-defaults.ts` | `lineDefaultsSql`: the import's step that sets `routes.vehicle_type_id` from the table |
+| `apps/api/test/line-default-vehicle.e2e.mjs` | The fixture suite (`E2E_ONLY="line default"`) |
